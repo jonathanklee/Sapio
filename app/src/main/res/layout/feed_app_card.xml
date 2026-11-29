@@ -37,6 +37,7 @@
 
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/image"
+                    android:scaleType="centerCrop"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
