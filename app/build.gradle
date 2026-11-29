@@ -15,8 +15,8 @@ android {
         applicationId "com.klee.sapio"
         minSdk 21
         targetSdk 35
-        versionCode 103
-        versionName "2.11.1"
+        versionCode 104
+        versionName "2.11.2"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
