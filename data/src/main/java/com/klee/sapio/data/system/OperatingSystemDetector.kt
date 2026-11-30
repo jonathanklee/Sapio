@@ -13,8 +13,7 @@ import javax.inject.Singleton
 
 @Singleton
 class OperatingSystemDetector @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val propertyReader: SystemPropertyReader
+    @ApplicationContext private val context: Context
 ) : OperatingSystemInfo {
 
     override fun getOperatingSystem(): OperatingSystem = cachedOperatingSystem
@@ -34,35 +33,28 @@ class OperatingSystemDetector @Inject constructor(
     }
 
     private fun detectName(): String = when {
-        isEOs() -> OperatingSystemName.E_OS
-        hasProperty(IODE_VERSION_PROPERTY) -> OperatingSystemName.IODE_OS
-        hasProperty(CALYX_VERSION_PROPERTY) -> OperatingSystemName.CALYX_OS
-        isGrapheneOs() -> OperatingSystemName.GRAPHENE_OS
-        hasProperty(LINEAGE_DEVICE_PROPERTY) -> OperatingSystemName.LINEAGE_OS
+        hasSystemApp(E_OS_APP_STORE_PACKAGE) -> OperatingSystemName.E_OS
+        hasSystemApp(IODE_OS_APP_PACKAGE) -> OperatingSystemName.IODE_OS
+        hasSystemApp(CALYX_OS_FIREWALL_PACKAGE) -> OperatingSystemName.CALYX_OS
+        hasSystemApp(GRAPHENE_OS_APP_STORE_PACKAGE) -> OperatingSystemName.GRAPHENE_OS
+        context.packageManager.hasSystemFeature(LINEAGE_OS_FEATURE) -> OperatingSystemName.LINEAGE_OS
         else -> OperatingSystemName.OTHER
     }
 
-    private fun isEOs(): Boolean {
-        return hasProperty(E_LEGAL_URL_PROPERTY) || Build.DISPLAY.startsWith(E_BUILD_DISPLAY_PREFIX)
-    }
-
-    private fun isGrapheneOs(): Boolean {
+    private fun hasSystemApp(packageName: String): Boolean {
         return try {
-            val appStore = context.packageManager.getApplicationInfo(GRAPHENE_OS_APP_STORE_PACKAGE, 0)
-            appStore.flags and ApplicationInfo.FLAG_SYSTEM != 0
+            val application = context.packageManager.getApplicationInfo(packageName, 0)
+            application.flags and ApplicationInfo.FLAG_SYSTEM != 0
         } catch (ignored: PackageManager.NameNotFoundException) {
             false
         }
     }
 
-    private fun hasProperty(propertyName: String): Boolean = propertyReader.read(propertyName).isNotEmpty()
-
     private companion object {
-        const val E_LEGAL_URL_PROPERTY = "ro.elegal.url"
-        const val E_BUILD_DISPLAY_PREFIX = "e_"
-        const val IODE_VERSION_PROPERTY = "ro.iode.build.version"
-        const val CALYX_VERSION_PROPERTY = "ro.calyxos.version"
-        const val LINEAGE_DEVICE_PROPERTY = "ro.lineage.device"
+        const val E_OS_APP_STORE_PACKAGE = "foundation.e.apps"
+        const val IODE_OS_APP_PACKAGE = "com.iode.app"
+        const val CALYX_OS_FIREWALL_PACKAGE = "org.calyxos.datura"
         const val GRAPHENE_OS_APP_STORE_PACKAGE = "app.grapheneos.apps"
+        const val LINEAGE_OS_FEATURE = "org.lineageos.android"
     }
 }

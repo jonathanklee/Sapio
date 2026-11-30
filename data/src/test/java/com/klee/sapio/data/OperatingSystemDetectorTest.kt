@@ -5,17 +5,16 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import com.klee.sapio.data.system.OperatingSystemDetector
-import com.klee.sapio.data.system.SystemPropertyReader
 import com.klee.sapio.domain.model.OperatingSystemName
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [Build.VERSION_CODES.P])
@@ -23,86 +22,70 @@ class OperatingSystemDetectorTest {
 
     private val context: Context = Mockito.mock(Context::class.java)
     private val packageManager: PackageManager = Mockito.mock(PackageManager::class.java)
-    private val propertyReader: SystemPropertyReader = Mockito.mock(SystemPropertyReader::class.java)
 
     @Before
     fun setUp() {
         Mockito.`when`(context.packageManager).thenReturn(packageManager)
-        Mockito.`when`(propertyReader.read(anyString())).thenReturn("")
-        Mockito.`when`(packageManager.getApplicationInfo(GRAPHENE_OS_APP_STORE, 0))
+        Mockito.`when`(packageManager.getApplicationInfo(anyString(), anyInt()))
             .thenThrow(PackageManager.NameNotFoundException())
-        setBuildDisplay("BP1A.250505.005")
     }
 
     @Test
-    fun `detects eos from its legal url property`() {
-        givenProperty("ro.elegal.url", "https://e.foundation/legal")
-        givenProperty("ro.lineage.device", "kiev")
-
-        val operatingSystem = detector().getOperatingSystem()
-
-        assertEquals(OperatingSystemName.E_OS, operatingSystem.name)
-    }
-
-    @Test
-    fun `detects eos from its build display prefix`() {
-        setBuildDisplay("e_kiev-user 15 BP1A.250505.005 eng.root test-keys")
+    fun `detects eos from its preinstalled app store before lineageos`() {
+        givenSystemApp(E_OS_APP_STORE)
+        givenLineageOsFeature()
 
         assertEquals(OperatingSystemName.E_OS, detector().getOperatingSystem().name)
     }
 
     @Test
     fun `detects iodeos before lineageos`() {
-        givenProperty("ro.lineage.device", "FP6")
-        givenProperty("ro.iode.build.version", "7.1")
+        givenSystemApp(IODE_OS_APP)
+        givenLineageOsFeature()
 
-        val operatingSystem = detector().getOperatingSystem()
-
-        assertEquals(OperatingSystemName.IODE_OS, operatingSystem.name)
+        assertEquals(OperatingSystemName.IODE_OS, detector().getOperatingSystem().name)
     }
 
     @Test
-    fun `detects calyxos`() {
-        givenProperty("ro.calyxos.version", "8.0.4")
+    fun `detects calyxos from its preinstalled firewall`() {
+        givenSystemApp(CALYX_OS_FIREWALL)
 
-        val operatingSystem = detector().getOperatingSystem()
-
-        assertEquals(OperatingSystemName.CALYX_OS, operatingSystem.name)
+        assertEquals(OperatingSystemName.CALYX_OS, detector().getOperatingSystem().name)
     }
 
     @Test
     fun `detects grapheneos from its preinstalled app store`() {
-        givenGrapheneOsAppStore(ApplicationInfo.FLAG_SYSTEM)
+        givenSystemApp(GRAPHENE_OS_APP_STORE)
 
         assertEquals(OperatingSystemName.GRAPHENE_OS, detector().getOperatingSystem().name)
     }
 
     @Test
-    fun `ignores a sideloaded grapheneos app store`() {
-        givenGrapheneOsAppStore(0)
+    fun `detects lineageos from its system feature`() {
+        givenLineageOsFeature()
+
+        assertEquals(OperatingSystemName.LINEAGE_OS, detector().getOperatingSystem().name)
+    }
+
+    @Test
+    fun `ignores sideloaded system specific apps`() {
+        givenUserApp(E_OS_APP_STORE)
+        givenUserApp(IODE_OS_APP)
+        givenUserApp(CALYX_OS_FIREWALL)
+        givenUserApp(GRAPHENE_OS_APP_STORE)
 
         assertEquals(OperatingSystemName.OTHER, detector().getOperatingSystem().name)
     }
 
     @Test
-    fun `detects lineageos`() {
-        givenProperty("ro.lineage.device", "kiev")
-
-        val operatingSystem = detector().getOperatingSystem()
-
-        assertEquals(OperatingSystemName.LINEAGE_OS, operatingSystem.name)
-    }
-
-    @Test
     fun `falls back to other`() {
-        val operatingSystem = detector().getOperatingSystem()
-
-        assertEquals(OperatingSystemName.OTHER, operatingSystem.name)
+        assertEquals(OperatingSystemName.OTHER, detector().getOperatingSystem().name)
     }
 
     @Test
-    fun `falls back to other when a property cannot be read`() {
-        Mockito.`when`(propertyReader.read(anyString())).thenThrow(SecurityException("denied"))
+    fun `falls back to other when the package manager fails`() {
+        Mockito.doThrow(IllegalStateException("package manager died"))
+            .`when`(packageManager).getApplicationInfo(IODE_OS_APP, 0)
 
         val operatingSystem = detector().getOperatingSystem()
 
@@ -111,34 +94,34 @@ class OperatingSystemDetectorTest {
     }
 
     @Test
-    fun `falls back to other when the package manager fails`() {
-        Mockito.doThrow(IllegalStateException("package manager died"))
-            .`when`(packageManager).getApplicationInfo(GRAPHENE_OS_APP_STORE, 0)
-
-        assertEquals(OperatingSystemName.OTHER, detector().getOperatingSystem().name)
-    }
-
-    @Test
     fun `reports the android version`() {
         assertEquals(Build.VERSION_CODES.P, detector().getOperatingSystem().androidVersion)
     }
 
-    private fun detector() = OperatingSystemDetector(context, propertyReader)
+    private fun detector() = OperatingSystemDetector(context)
 
-    private fun givenProperty(name: String, value: String) {
-        Mockito.`when`(propertyReader.read(name)).thenReturn(value)
+    private fun givenSystemApp(packageName: String) {
+        givenInstalledApp(packageName, ApplicationInfo.FLAG_SYSTEM)
     }
 
-    private fun givenGrapheneOsAppStore(flags: Int) {
-        val appStore = ApplicationInfo().apply { this.flags = flags }
-        Mockito.doReturn(appStore).`when`(packageManager).getApplicationInfo(GRAPHENE_OS_APP_STORE, 0)
+    private fun givenUserApp(packageName: String) {
+        givenInstalledApp(packageName, 0)
     }
 
-    private fun setBuildDisplay(display: String) {
-        ReflectionHelpers.setStaticField(Build::class.java, "DISPLAY", display)
+    private fun givenInstalledApp(packageName: String, flags: Int) {
+        val application = ApplicationInfo().apply { this.flags = flags }
+        Mockito.doReturn(application).`when`(packageManager).getApplicationInfo(packageName, 0)
+    }
+
+    private fun givenLineageOsFeature() {
+        Mockito.`when`(packageManager.hasSystemFeature(LINEAGE_OS_FEATURE)).thenReturn(true)
     }
 
     private companion object {
+        const val E_OS_APP_STORE = "foundation.e.apps"
+        const val IODE_OS_APP = "com.iode.app"
+        const val CALYX_OS_FIREWALL = "org.calyxos.datura"
         const val GRAPHENE_OS_APP_STORE = "app.grapheneos.apps"
+        const val LINEAGE_OS_FEATURE = "org.lineageos.android"
     }
 }
