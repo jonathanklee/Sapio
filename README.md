@@ -51,6 +51,16 @@ Read-only, no account, no key. Pagination, filtering and sorting follow the [Str
 curl "https://server.checksap.io/api/sapio-applications?filters[packageName][$eq]=com.whatsapp&sort=updatedAt:Desc"
 ```
 
+# 🔑 Signing key
+
+APKs published on [GitHub releases](https://github.com/jonathanklee/Sapio/releases) are signed with this certificate (SHA-256):
+
+```
+17:A7:47:BC:79:CA:F7:59:7B:32:38:56:F0:90:4E:09:8B:53:ED:14:69:84:77:27:6B:E7:69:56:4F:60:9F:CA
+```
+
+APKs from F-Droid are signed with the F-Droid key instead.
+
 # ⚠️ Disclaimer
 
 Evaluations are community-contributed and may be inaccurate, incomplete, or device-specific. Sapio and its maintainers are not responsible for any issues arising from relying on these evaluations.
