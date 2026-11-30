@@ -20,3 +20,7 @@ website/regenerate.log
 # Python bytecode from website/tools
 __pycache__/
 *.pyc
+
+# Release signing (never commit)
+keystore.properties
+*.jks

@@ -8,6 +8,8 @@ plugins {
     id 'jacoco'
 }
 
+def releaseKeystoreProperties = loadReleaseKeystoreProperties()
+
 android {
     compileSdk 36
 
@@ -21,8 +23,25 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystoreProperties != null) {
+            release {
+                storeFile file(releaseKeystoreProperties['storeFile'])
+                storePassword releaseKeystoreProperties['storePassword']
+                keyAlias releaseKeystoreProperties['keyAlias']
+                keyPassword releaseKeystoreProperties['keyPassword']
+            }
+
+        }
+
+    }
+
     buildTypes {
         release {
+            if (releaseKeystoreProperties != null) {
+                signingConfig signingConfigs.release
+            }
+
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -177,4 +196,15 @@ dependencies {
     implementation libs.androidx.ui.tooling.preview
     implementation libs.androidx.activity.compose
     debugImplementation libs.androidx.ui.tooling
+}
+
+def loadReleaseKeystoreProperties() {
+    def propertiesFile = rootProject.file('keystore.properties')
+    if (!propertiesFile.exists()) {
+        return null
+    }
+
+    def properties = new Properties()
+    propertiesFile.withInputStream { properties.load(it) }
+    return properties
 }
