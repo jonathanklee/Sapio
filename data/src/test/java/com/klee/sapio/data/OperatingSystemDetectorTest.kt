@@ -3,6 +3,7 @@ package com.klee.sapio.data
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
 import android.os.Build
 import com.klee.sapio.data.system.OperatingSystemDetector
 import com.klee.sapio.domain.model.OperatingSystemName
@@ -47,8 +48,8 @@ class OperatingSystemDetectorTest {
     }
 
     @Test
-    fun `detects calyxos from its preinstalled firewall`() {
-        givenSystemApp(CALYX_OS_FIREWALL)
+    fun `detects calyxos from its preinstalled work profile app`() {
+        givenSystemApp(CALYX_OS_WORK_PROFILE_APP)
 
         assertEquals(OperatingSystemName.CALYX_OS, detector().getOperatingSystem().name)
     }
@@ -71,7 +72,7 @@ class OperatingSystemDetectorTest {
     fun `ignores sideloaded system specific apps`() {
         givenUserApp(E_OS_APP_STORE)
         givenUserApp(IODE_OS_APP)
-        givenUserApp(CALYX_OS_FIREWALL)
+        givenUserApp(CALYX_OS_WORK_PROFILE_APP)
         givenUserApp(GRAPHENE_OS_APP_STORE)
 
         assertEquals(OperatingSystemName.OTHER, detector().getOperatingSystem().name)
@@ -85,7 +86,7 @@ class OperatingSystemDetectorTest {
     @Test
     fun `falls back to other when the package manager fails`() {
         Mockito.doThrow(IllegalStateException("package manager died"))
-            .`when`(packageManager).getApplicationInfo(IODE_OS_APP, 0)
+            .`when`(packageManager).getApplicationInfo(IODE_OS_APP, MATCH_UNINSTALLED_PACKAGES)
 
         val operatingSystem = detector().getOperatingSystem()
 
@@ -110,7 +111,7 @@ class OperatingSystemDetectorTest {
 
     private fun givenInstalledApp(packageName: String, flags: Int) {
         val application = ApplicationInfo().apply { this.flags = flags }
-        Mockito.doReturn(application).`when`(packageManager).getApplicationInfo(packageName, 0)
+        Mockito.doReturn(application).`when`(packageManager).getApplicationInfo(packageName, MATCH_UNINSTALLED_PACKAGES)
     }
 
     private fun givenLineageOsFeature() {
@@ -120,7 +121,7 @@ class OperatingSystemDetectorTest {
     private companion object {
         const val E_OS_APP_STORE = "foundation.e.apps"
         const val IODE_OS_APP = "com.iode.app"
-        const val CALYX_OS_FIREWALL = "org.calyxos.datura"
+        const val CALYX_OS_WORK_PROFILE_APP = "org.calyxos.bellis"
         const val GRAPHENE_OS_APP_STORE = "app.grapheneos.apps"
         const val LINEAGE_OS_FEATURE = "org.lineageos.android"
     }
