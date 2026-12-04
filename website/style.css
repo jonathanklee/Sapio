@@ -1179,6 +1179,10 @@ body {
     gap: var(--space-3);
 }
 
+.app-detail-card[hidden] {
+    display: none;
+}
+
 .app-summary {
     font-size: var(--text-md);
     line-height: 1.6;

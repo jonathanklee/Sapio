@@ -15,6 +15,7 @@ const DEBOUNCE_MS = 300;
 const INITIAL_LATEST_COUNT = 3;
 const LATEST_PAGE_SIZE = 10;
 const API_FETCH_SIZE = 100;
+const PERMISSIVE_SKELETON_MS = 400;
 
 const PERMISSIVE_STORAGE_KEY = 'sapio:showPermissive';
 
@@ -81,8 +82,8 @@ function renderAppCard(app) {
 
 // ─── State management ─────────────────────────────────────────────────────────
 
-function showSkeletons() {
-    resultsGrid.innerHTML = Array(3).fill('<div class="skeleton-card"></div>').join('');
+function showSkeletons(count = INITIAL_LATEST_COUNT) {
+    resultsGrid.innerHTML = Array(count).fill('<div class="skeleton-card"></div>').join('');
     resultsGrid.hidden = false;
     resultsEmpty.hidden = true;
     resultsError.hidden = true;
@@ -262,15 +263,27 @@ showMoreBtn.addEventListener('click', async () => {
     setShowMore(visibleLatestCount < renderable.length || !latestApiDone);
 });
 
-permissiveToggle.addEventListener('change', () => {
+permissiveToggle.addEventListener('change', async () => {
     showPermissive = permissiveToggle.checked;
     localStorage.setItem(PERMISSIVE_STORAGE_KEY, showPermissive);
+
+    showSkeletons(visibleCardCount());
+    await delay(PERMISSIVE_SKELETON_MS);
     applyPermissiveClass();
 
     // Cells are CSS-driven, but the feed also drops apps with no standard
     // evaluation, which changes how many cards "show more" still owes.
-    rerenderCurrentResults();
+    await rerenderCurrentResults();
 });
+
+// One skeleton per card on screen, so the page keeps its height while it loads.
+function visibleCardCount() {
+    return Math.max(resultsGrid.querySelectorAll('.app-card').length, INITIAL_LATEST_COUNT);
+}
+
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 for (const chip of document.querySelectorAll('.example-chip')) {
     chip.addEventListener('click', () => {

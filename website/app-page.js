@@ -18,6 +18,7 @@ const SITE_ORIGIN = 'https://checksap.io';
 const SITE_ICON = `${SITE_ORIGIN}/icon.png`;
 const PERMISSIVE_STORAGE_KEY = 'sapio:showPermissive';
 const MAX_DESCRIPTION_LENGTH = 300;
+const PERMISSIVE_SKELETON_MS = 400;
 
 const LEGEND_ITEMS = [
     { cls: 'good',    key: 'legend_works' },
@@ -31,6 +32,7 @@ const shareBanner = document.getElementById('share-banner');
 
 let currentApp = null;
 let showPermissive = localStorage.getItem(PERMISSIVE_STORAGE_KEY) === 'true';
+let toggleToken = 0;
 
 setupI18n();
 loadApp();
@@ -143,15 +145,54 @@ function enablePermissiveToggle() {
         checkbox.checked = showPermissive;
     }
 
-    detail.addEventListener('change', event => {
+    detail.addEventListener('change', async event => {
         if (event.target.id !== 'permissive-toggle') {
             return;
         }
 
         showPermissive = event.target.checked;
         localStorage.setItem(PERMISSIVE_STORAGE_KEY, showPermissive);
+
+        const token = ++toggleToken;
+        showCardSkeleton();
+        await delay(PERMISSIVE_SKELETON_MS);
+
+        if (token !== toggleToken) {
+            return;
+        }
+
         applyPermissiveClass();
+        hideCardSkeleton();
     });
+}
+
+// Only the card is swapped, so the legend and its toggle stay where they are.
+function showCardSkeleton() {
+    const card = detail.querySelector('.app-detail-card');
+
+    if (!card || card.hidden) {
+        return;
+    }
+
+    const skeleton = document.createElement('div');
+    skeleton.className = 'skeleton-card';
+    skeleton.style.height = `${card.offsetHeight}px`;
+    card.hidden = true;
+    card.after(skeleton);
+}
+
+function hideCardSkeleton() {
+    detail.querySelector('.skeleton-card')?.remove();
+
+    const card = detail.querySelector('.app-detail-card');
+
+    if (card) {
+        card.hidden = false;
+    }
+}
+
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 function applyPermissiveClass() {
