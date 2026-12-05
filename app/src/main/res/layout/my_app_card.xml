@@ -30,7 +30,7 @@
                 android:layout_height="50dp"
                 android:layout_gravity="center"
                 app:cardElevation="0dp"
-                android:backgroundTint="@color/cardview_background_color"
+                app:cardBackgroundColor="@android:color/transparent"
                 android:layout_marginStart="10dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -38,6 +38,7 @@
 
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/image"
+                    android:scaleType="centerCrop"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
