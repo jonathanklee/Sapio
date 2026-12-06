@@ -104,6 +104,10 @@ paths:
           in: query
           description: Keep one device configuration only.
           schema: { $ref: "#/components/schemas/Rooted" }
+        - name: filters[os][$eq]
+          in: query
+          description: Keep one operating system only.
+          schema: { $ref: "#/components/schemas/OperatingSystem" }
       responses:
         "200":
           description: A page of evaluations.
@@ -206,6 +210,21 @@ components:
       enum: [3, 4]
       example: 3
 
+    OperatingSystem:
+      type: string
+      nullable: true
+      description: |
+        Operating system of the evaluated device. Null on most rows, since it
+        was only recorded from a later version of the Sapio app onwards.
+          * `eos` /e/OS
+          * `iodeos` iodéOS
+          * `calyxos` CalyxOS
+          * `grapheneos` GrapheneOS
+          * `lineageos` LineageOS
+          * `other` any other system
+      enum: [eos, iodeos, calyxos, grapheneos, lineageos, other, null]
+      example: eos
+
     BrokenFeature:
       type: string
       description: An issue met without Google Play Services, either a feature that does not work or a Google account requirement. Only meaningful when `rating` is `2`.
@@ -242,6 +261,14 @@ components:
         microg: { $ref: "#/components/schemas/Microg" }
         rooted: { $ref: "#/components/schemas/Rooted" }
         rating: { $ref: "#/components/schemas/Rating" }
+        os: { $ref: "#/components/schemas/OperatingSystem" }
+        androidVersion:
+          type: integer
+          nullable: true
+          description: |
+            Android API level of the evaluated device. Null on most rows, since
+            it was only recorded from a later version of the Sapio app onwards.
+          example: 35
         brokenFeatures:
           type: array
           nullable: true
