@@ -184,7 +184,7 @@ class MyAppsViewModelTest {
 
     private class FakeDeviceInfo : DeviceInfo {
         override fun getGmsType() = GmsType.MICROG
-        override fun isPermissive() = UserType.STANDARD
+        override suspend fun isPermissive() = UserType.STANDARD
     }
 
     private class FakeCache(initial: List<CachedDeviceApp>) : DeviceAppCacheRepository {

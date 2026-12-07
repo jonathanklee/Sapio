@@ -8,15 +8,18 @@ import com.klee.sapio.domain.DeviceInfo
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.UserType
 import com.klee.sapio.domain.model.VerifiedBootState
-import com.scottyab.rootbeer.RootBeer
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 open class DeviceConfiguration @Inject constructor(
     @ApplicationContext private val mContext: Context,
-    private val attestationClient: HardwareAttestationClient = HardwareAttestationClient()
+    private val attestationClient: HardwareAttestationClient = HardwareAttestationClient(),
+    private val rootDetector: RootDetector = RootDetector(mContext),
+    private val verifiedBootStateProperty: VerifiedBootStateProperty = VerifiedBootStateProperty()
 ) : DeviceInfo {
     companion object {
         const val GMS_SERVICES_PACKAGE_NAME = "com.google.android.gms"
@@ -28,9 +31,7 @@ open class DeviceConfiguration @Inject constructor(
 
     private val cachedGmsType: Int by lazy { computeGmsType() }
 
-    private val cachedBootloaderState: VerifiedBootState by lazy {
-        attestationClient.readVerifiedBootState()
-    }
+    private val cachedBootloaderState: VerifiedBootState by lazy { readVerifiedBootState() }
 
     private fun computeGmsType(): Int {
         val gmsApp = findGmsApplication() ?: return GmsType.BARE_AOSP
@@ -60,18 +61,29 @@ open class DeviceConfiguration @Inject constructor(
         }
     }
 
-    override fun isPermissive(): Int {
-        return if (isRooted() && !isBootloaderLocked()) {
+    override suspend fun isPermissive(): Int = withContext(Dispatchers.IO) { cachedUserType }
+
+    private val cachedUserType: Int by lazy { computeUserType() }
+
+    private fun computeUserType(): Int {
+        return if (isBootloaderUnlocked() || rootDetector.isRooted()) {
             UserType.PERMISSIVE
         } else {
             UserType.STANDARD
         }
     }
 
-    protected open fun isRooted(): Boolean = RootBeer(mContext).isRooted
+    private fun isBootloaderUnlocked(): Boolean {
+        return cachedBootloaderState == VerifiedBootState.ORANGE ||
+            cachedBootloaderState == VerifiedBootState.RED
+    }
 
-    protected open fun isBootloaderLocked(): Boolean {
-        return cachedBootloaderState == VerifiedBootState.GREEN ||
-            cachedBootloaderState == VerifiedBootState.YELLOW
+    private fun readVerifiedBootState(): VerifiedBootState {
+        val attestedState = attestationClient.readVerifiedBootState()
+        if (attestedState != VerifiedBootState.UNKNOWN) {
+            return attestedState
+        }
+
+        return verifiedBootStateProperty.read()
     }
 }

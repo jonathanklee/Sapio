@@ -4,9 +4,14 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import com.klee.sapio.data.attestation.HardwareAttestationClient
 import com.klee.sapio.data.system.DeviceConfiguration
+import com.klee.sapio.data.system.RootDetector
+import com.klee.sapio.data.system.VerifiedBootStateProperty
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.UserType
+import com.klee.sapio.domain.model.VerifiedBootState
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -125,39 +130,78 @@ class DeviceConfigurationTest {
     }
 
     @Test
-    fun test_isPermissive_withRootedAndUnlockedBootloader() {
-        // This test is more complex due to the private isBootloaderLocked method
-        // We'll test the public behavior by mocking the RootBeer result
-        val apps = listOf(fakeRegularApp)
-        Mockito.`when`(mockedPackageManager.getInstalledApplications(0))
-            .thenReturn(apps)
-
-        // For this test, we'll assume the device is rooted and bootloader is unlocked
-        // Since we can't easily mock the private method, we'll test the happy path
-        val result = deviceConfiguration.isPermissive()
-        // The actual result depends on the device state, so we'll just verify it returns a valid value
-        Assert.assertTrue("Should return either VULNERABLE or SECURE",
-            result == UserType.PERMISSIVE || result == UserType.STANDARD)
+    fun test_isPermissive_withUnlockedBootloaderAndNoRoot() {
+        Assert.assertEquals(UserType.PERMISSIVE, userTypeFor(VerifiedBootState.ORANGE, rooted = false))
     }
 
     @Test
-    fun test_isPermissive_branch_with_overrides() {
-        val fake = object : DeviceConfiguration(mockedContext) {
-            override fun isRooted(): Boolean = true
-            override fun isBootloaderLocked(): Boolean = false
-        }
-        Assert.assertEquals(UserType.PERMISSIVE, fake.isPermissive())
+    fun test_isPermissive_withFailedVerifiedBoot() {
+        Assert.assertEquals(UserType.PERMISSIVE, userTypeFor(VerifiedBootState.RED, rooted = false))
+    }
 
-        val secure = object : DeviceConfiguration(mockedContext) {
-            override fun isRooted(): Boolean = true
-            override fun isBootloaderLocked(): Boolean = true
-        }
-        Assert.assertEquals(UserType.STANDARD, secure.isPermissive())
+    @Test
+    fun test_isPermissive_withLockedBootloaderAndRoot() {
+        Assert.assertEquals(UserType.PERMISSIVE, userTypeFor(VerifiedBootState.GREEN, rooted = true))
+    }
 
-        val clean = object : DeviceConfiguration(mockedContext) {
-            override fun isRooted(): Boolean = false
-            override fun isBootloaderLocked(): Boolean = false
+    @Test
+    fun test_isPermissive_withUnknownBootloaderStateAndRoot() {
+        Assert.assertEquals(UserType.PERMISSIVE, userTypeFor(VerifiedBootState.UNKNOWN, rooted = true))
+    }
+
+    @Test
+    fun test_isPermissive_withLockedBootloaderAndNoRoot() {
+        Assert.assertEquals(UserType.STANDARD, userTypeFor(VerifiedBootState.GREEN, rooted = false))
+    }
+
+    @Test
+    fun test_isPermissive_withCustomKeyLockedBootloaderAndNoRoot() {
+        Assert.assertEquals(UserType.STANDARD, userTypeFor(VerifiedBootState.YELLOW, rooted = false))
+    }
+
+    @Test
+    fun test_isPermissive_withUnknownBootloaderStateAndNoRoot() {
+        Assert.assertEquals(UserType.STANDARD, userTypeFor(VerifiedBootState.UNKNOWN, rooted = false))
+    }
+
+    @Test
+    fun test_isPermissive_withFailedAttestationAndUnlockedBootloaderProperty() {
+        val userType = userTypeFor(VerifiedBootState.UNKNOWN, rooted = false, propertyState = VerifiedBootState.ORANGE)
+
+        Assert.assertEquals(UserType.PERMISSIVE, userType)
+    }
+
+    @Test
+    fun test_isPermissive_withFailedAttestationAndLockedBootloaderProperty() {
+        val userType = userTypeFor(VerifiedBootState.UNKNOWN, rooted = false, propertyState = VerifiedBootState.GREEN)
+
+        Assert.assertEquals(UserType.STANDARD, userType)
+    }
+
+    @Test
+    fun test_isPermissive_prefersAttestationOverProperty() {
+        val userType = userTypeFor(VerifiedBootState.GREEN, rooted = false, propertyState = VerifiedBootState.ORANGE)
+
+        Assert.assertEquals(UserType.STANDARD, userType)
+    }
+
+    private fun userTypeFor(
+        bootState: VerifiedBootState,
+        rooted: Boolean,
+        propertyState: VerifiedBootState = VerifiedBootState.UNKNOWN
+    ): Int {
+        val attestationClient = Mockito.mock(HardwareAttestationClient::class.java)
+        Mockito.`when`(attestationClient.readVerifiedBootState()).thenReturn(bootState)
+
+        val rootDetector = Mockito.mock(RootDetector::class.java)
+        Mockito.`when`(rootDetector.isRooted()).thenReturn(rooted)
+
+        val verifiedBootStateProperty = Mockito.mock(VerifiedBootStateProperty::class.java)
+        Mockito.`when`(verifiedBootStateProperty.read()).thenReturn(propertyState)
+
+        return runBlocking {
+            DeviceConfiguration(mockedContext, attestationClient, rootDetector, verifiedBootStateProperty)
+                .isPermissive()
         }
-        Assert.assertEquals(UserType.STANDARD, clean.isPermissive())
     }
 }

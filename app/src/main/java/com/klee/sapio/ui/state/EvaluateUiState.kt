@@ -2,7 +2,7 @@ package com.klee.sapio.ui.state
 
 data class EvaluateUiState(
     val gmsType: Int,
-    val userType: Int
+    val userType: Int? = null
 )
 
 sealed class EvaluateEvent {

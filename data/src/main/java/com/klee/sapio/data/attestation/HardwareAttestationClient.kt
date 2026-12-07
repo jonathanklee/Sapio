@@ -1,7 +1,9 @@
 package com.klee.sapio.data.attestation
 
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
 import com.klee.sapio.domain.model.VerifiedBootState
 import org.bouncycastle.asn1.ASN1Enumerated
@@ -27,6 +29,15 @@ class HardwareAttestationClient @Inject constructor() {
     private val secureRandom = SecureRandom()
 
     fun readVerifiedBootState(): VerifiedBootState {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return VerifiedBootState.UNKNOWN
+        }
+
+        return readAttestedVerifiedBootState()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.N)
+    private fun readAttestedVerifiedBootState(): VerifiedBootState {
         val alias = "sapio_attestation_${UUID.randomUUID()}"
         var keyStore: KeyStore? = null
         return try {
@@ -48,6 +59,7 @@ class HardwareAttestationClient @Inject constructor() {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.N)
     private fun generateKeyAndReturnLeaf(alias: String, keyStore: KeyStore): X509Certificate {
         val challenge = ByteArray(CHALLENGE_SIZE).also(secureRandom::nextBytes)
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)

@@ -176,7 +176,7 @@ class EvaluateAppUseCaseTest {
         private val userType: Int = 3
     ) : DeviceInfo {
         override fun getGmsType() = gmsType
-        override fun isPermissive() = userType
+        override suspend fun isPermissive() = userType
     }
 
     private inner class FakeOperatingSystemInfo : OperatingSystemInfo {

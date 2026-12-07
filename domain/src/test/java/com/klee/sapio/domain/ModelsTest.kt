@@ -49,6 +49,20 @@ class ModelsTest {
     }
 
     @Test
+    fun `property values map to their boot state`() {
+        assertEquals(VerifiedBootState.GREEN, VerifiedBootState.fromPropertyValue("green"))
+        assertEquals(VerifiedBootState.YELLOW, VerifiedBootState.fromPropertyValue("yellow"))
+        assertEquals(VerifiedBootState.ORANGE, VerifiedBootState.fromPropertyValue("orange"))
+        assertEquals(VerifiedBootState.RED, VerifiedBootState.fromPropertyValue("red"))
+    }
+
+    @Test
+    fun `a missing or unexpected property value is unknown`() {
+        assertEquals(VerifiedBootState.UNKNOWN, VerifiedBootState.fromPropertyValue(""))
+        assertEquals(VerifiedBootState.UNKNOWN, VerifiedBootState.fromPropertyValue("purple"))
+    }
+
+    @Test
     fun `an evaluation history orders its evaluations by date`() {
         val older = evaluation("older", Date(1_000L))
         val newer = evaluation("newer", Date(2_000L))

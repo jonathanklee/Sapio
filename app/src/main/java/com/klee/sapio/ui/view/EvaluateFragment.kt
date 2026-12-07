@@ -42,14 +42,10 @@ class EvaluateFragment : Fragment() {
         val packageName = arguments?.getString("package").orEmpty()
         val appName = arguments?.getString("name").orEmpty()
 
-        val state = mViewModel.uiState.value
-        val microgLabel = Label.create(requireContext(), state.gmsType)
-        mBinding.microgConfiguration.text = microgLabel.text
-        mBinding.microgConfiguration.backgroundTintList = ColorStateList.valueOf(microgLabel.color)
-
-        val isRootedLabel = Label.create(requireContext(), state.userType)
-        mBinding.secureConfiguration.text = isRootedLabel.text
-        mBinding.secureConfiguration.backgroundTintList = ColorStateList.valueOf(isRootedLabel.color)
+        mViewModel.uiState.collectWhenStarted(viewLifecycleOwner) { state ->
+            showGmsType(state.gmsType)
+            showUserType(state.userType)
+        }
 
         mBinding.validateButton.isEnabled = false
         mBinding.note.setOnCheckedChangeListener { _, checkedId ->
@@ -77,6 +73,24 @@ class EvaluateFragment : Fragment() {
         }
 
         return mBinding.root
+    }
+
+    private fun showGmsType(gmsType: Int) {
+        val label = Label.create(requireContext(), gmsType)
+        mBinding.microgConfiguration.text = label.text
+        mBinding.microgConfiguration.backgroundTintList = ColorStateList.valueOf(label.color)
+    }
+
+    private fun showUserType(userType: Int?) {
+        if (userType == null) {
+            mBinding.secureConfiguration.visibility = View.INVISIBLE
+            return
+        }
+
+        val label = Label.create(requireContext(), userType)
+        mBinding.secureConfiguration.text = label.text
+        mBinding.secureConfiguration.backgroundTintList = ColorStateList.valueOf(label.color)
+        mBinding.secureConfiguration.visibility = View.VISIBLE
     }
 
     private fun updateButtonState() {
