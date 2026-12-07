@@ -20,7 +20,6 @@ import dagger.hilt.android.AndroidEntryPoint
 class ChooseAppFragment : Fragment() {
 
     private lateinit var mBinding: FragmentChooseAppBinding
-    private var mApp: InstalledApplication? = null
     val viewModel: ChooseAppViewModel by activityViewModels()
 
     override fun onCreateView(
@@ -29,36 +28,46 @@ class ChooseAppFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         mBinding = FragmentChooseAppBinding.inflate(inflater, container, false)
-        mBinding.chooseAppButton.setOnClickListener { onChooseButtonClicked() }
 
-        mBinding.nextButton.isEnabled = false
+        if (savedInstanceState == null) {
+            viewModel.clearSelection()
+        }
+
+        mBinding.chooseAppButton.setOnClickListener { onChooseButtonClicked() }
         mBinding.nextButton.setOnClickListener { onNextButtonClicked() }
         mBinding.backButton.setOnClickListener {
             findNavController().navigate(R.id.action_chooseAppFragment_to_warningFragment)
+        }
+
+        viewModel.uiState.collectWhenStarted(viewLifecycleOwner) { state ->
+            showSelectedApp(state.selectedApp)
         }
 
         return mBinding.root
     }
 
     private fun onChooseButtonClicked() {
-        mBinding.chooseAppButton.isEnabled = false
-        mBinding.nextButton.isEnabled = false
-        val dialog = ChooseAppDialog(
-            uiState = viewModel.uiState,
-            onAppSelected = { chosenApp ->
-                mApp = chosenApp
-                showSelectedApp(chosenApp)
-                mBinding.nextButton.isEnabled = true
-                mBinding.chooseAppButton.isEnabled = true
-            },
-            onDismissed = {
-                mBinding.chooseAppButton.isEnabled = true
-            }
-        )
-        dialog.show(parentFragmentManager, "")
+        if (isChooseAppDialogShown()) {
+            return
+        }
+
+        ChooseAppDialog().showNow(parentFragmentManager, ChooseAppDialog.TAG)
     }
 
-    private fun showSelectedApp(app: InstalledApplication) {
+    private fun isChooseAppDialogShown(): Boolean {
+        return parentFragmentManager.findFragmentByTag(ChooseAppDialog.TAG) != null
+    }
+
+    private fun showSelectedApp(app: InstalledApplication?) {
+        mBinding.nextButton.isEnabled = app != null
+        if (app == null) {
+            return
+        }
+
+        showAppDetails(app)
+    }
+
+    private fun showAppDetails(app: InstalledApplication) {
         mBinding.defaultContent.isVisible = false
         mBinding.selectedContent.isVisible = true
         mBinding.selectedAppName.text = app.name
@@ -72,9 +81,10 @@ class ChooseAppFragment : Fragment() {
     }
 
     private fun onNextButtonClicked() {
+        val app = viewModel.uiState.value.selectedApp
         val bundle = bundleOf(
-            "package" to mApp?.packageName,
-            "name" to mApp?.name
+            "package" to app?.packageName,
+            "name" to app?.name
         )
 
         findNavController().navigate(R.id.action_chooseAppFragment_to_evaluateFragment, bundle)

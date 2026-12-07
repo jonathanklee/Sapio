@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.klee.sapio.domain.InstalledApplicationsDataSource
+import com.klee.sapio.domain.model.InstalledApplication
 import com.klee.sapio.ui.state.ChooseAppUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -44,6 +45,14 @@ class ChooseAppViewModel @Inject constructor(
             addDataScheme("package")
         }
         ContextCompat.registerReceiver(context, packageReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    fun selectApp(app: InstalledApplication) {
+        _uiState.update { it.copy(selectedApp = app) }
+    }
+
+    fun clearSelection() {
+        _uiState.update { it.copy(selectedApp = null) }
     }
 
     override fun onCleared() {
