@@ -11,6 +11,19 @@
         <action
             android:id="@+id/action_warningFragment_to_chooseAppFragment"
             app:destination="@id/chooseAppFragment" />
+        <action
+            android:id="@+id/action_warningFragment_to_evaluateFragment"
+            app:destination="@id/evaluateFragment" />
+        <argument
+            android:name="package"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="name"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
     <fragment
         android:id="@+id/chooseAppFragment"

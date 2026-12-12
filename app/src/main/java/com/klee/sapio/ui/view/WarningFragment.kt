@@ -40,7 +40,7 @@ class WarningFragment : Fragment() {
         mBinding.reportAppDescription.movementMethod = LinkMovementMethod.getInstance()
 
         mBinding.proceedButton.setOnClickListener {
-            findNavController().navigate(R.id.action_warningFragment_to_chooseAppFragment)
+            proceed()
         }
 
         mBinding.checkbox.setOnClickListener {
@@ -49,6 +49,15 @@ class WarningFragment : Fragment() {
 
         updateProceedButton()
         return mBinding.root
+    }
+
+    private fun proceed() {
+        if (arguments?.getString("package") == null) {
+            findNavController().navigate(R.id.action_warningFragment_to_chooseAppFragment)
+            return
+        }
+
+        findNavController().navigate(R.id.action_warningFragment_to_evaluateFragment, arguments)
     }
 
     private fun updateProceedButton() {

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.navOptions
 import com.klee.sapio.R
 import com.klee.sapio.databinding.FragmentContributeBinding
 
@@ -38,16 +39,17 @@ class ContributeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val packageName = arguments?.getString(ARG_PACKAGE_NAME)
         if (savedInstanceState == null && packageName != null) {
-            navigateToEvaluate(packageName, arguments?.getString(ARG_APP_NAME).orEmpty())
+            startWithApp(packageName, arguments?.getString(ARG_APP_NAME).orEmpty())
         }
     }
 
-    private fun navigateToEvaluate(packageName: String, appName: String) {
+    private fun startWithApp(packageName: String, appName: String) {
         val navHostFragment =
             childFragmentManager.findFragmentById(R.id.fragment_container_view) as NavHostFragment
         navHostFragment.navController.navigate(
-            R.id.evaluateFragment,
-            bundleOf("package" to packageName, "name" to appName)
+            R.id.warningFragment,
+            bundleOf("package" to packageName, "name" to appName),
+            navOptions { popUpTo(R.id.navigation) { inclusive = true } }
         )
     }
 }
