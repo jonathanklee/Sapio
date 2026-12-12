@@ -55,6 +55,7 @@
     <string name="unknown">Inconnu</string>
     <string name="settings">Paramètres</string>
     <string name="share">Partager</string>
+    <string name="evaluate">Évaluer</string>
     <string name="rating_rules"><![CDATA[<a href="%1$s">Règles d\'évaluation</a>]]></string>
     <string name="i_have_read_and_i_understand_the_rating_rules">J\'ai lu et je comprends les règles d\'évaluation</string>
     <string name="share_text">N\'hésitez pas à partager votre évaluation sur les réseaux sociaux pour sensibiliser les développeurs au respect des données personnelles.</string>

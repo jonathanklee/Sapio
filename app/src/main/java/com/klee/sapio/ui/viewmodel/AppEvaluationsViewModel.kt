@@ -3,7 +3,9 @@ package com.klee.sapio.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.klee.sapio.domain.AppSettings
+import com.klee.sapio.domain.DeviceInfo
 import com.klee.sapio.domain.FetchEvaluationHistoryUseCase
+import com.klee.sapio.domain.InstalledApplicationsDataSource
 import com.klee.sapio.domain.model.Environment
 import com.klee.sapio.domain.model.EvaluationHistory
 import com.klee.sapio.domain.model.GmsType
@@ -22,7 +24,9 @@ import javax.inject.Inject
 @HiltViewModel
 class AppEvaluationsViewModel @Inject constructor(
     private val fetchEvaluationHistoryUseCase: FetchEvaluationHistoryUseCase,
-    private val settings: AppSettings
+    private val settings: AppSettings,
+    private val installedApplicationsDataSource: InstalledApplicationsDataSource,
+    private val deviceInfo: DeviceInfo
 ) : ViewModel() {
 
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -42,9 +46,17 @@ class AppEvaluationsViewModel @Inject constructor(
         _uiState.value = AppEvaluationsUiState(pendingCount = PENDING_EVALUATIONS + PENDING_ICON)
 
         loadingJob = viewModelScope.launch(ioDispatcher) {
+            val canEvaluate = canEvaluate(packageName)
             val histories = fetchEvaluationHistoryUseCase(packageName)
-            _uiState.update { it.applyHistories(histories.getOrNull(), histories.isFailure) }
+            _uiState.update {
+                it.applyHistories(histories.getOrNull(), histories.isFailure).copy(canEvaluate = canEvaluate)
+            }
         }
+    }
+
+    private fun canEvaluate(packageName: String): Boolean {
+        return deviceInfo.getGmsType() != GmsType.GOOGLE_PLAY_SERVICES &&
+            installedApplicationsDataSource.getInstalledApplication(packageName) != null
     }
 
     private fun AppEvaluationsUiState.applyHistories(

@@ -10,7 +10,8 @@ data class AppEvaluationsUiState(
     val iconUrl: String? = null,
     val pendingCount: Int = 0,
     val evaluationsLoaded: Boolean = false,
-    val hasError: Boolean = false
+    val hasError: Boolean = false,
+    val canEvaluate: Boolean = false
 ) {
     val isFullyLoaded: Boolean get() = pendingCount == 0
 }

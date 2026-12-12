@@ -53,6 +53,7 @@
     <string name="bad_short">Onbruikbaar</string>
     <string name="unknown">Onbekend</string>
     <string name="share">Delen</string>
+    <string name="evaluate">Beoordelen</string>
     <string name="share_text">Deel gerust uw beoordeling op sociale media om app-ontwikkelaars bewust te maken van het respecteren van de persoonlijke gegevens van gebruikers.</string>
     <string name="share_android_compatibility">Android-compatibiliteit van %1$s</string>
     <string name="share_compatibility_report">Android-compatibiliteit voor %1$s</string>

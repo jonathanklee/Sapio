@@ -5,7 +5,9 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.klee.sapio.data.system.Settings
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.UserType
+import com.klee.sapio.domain.DeviceInfo
 import com.klee.sapio.domain.EvaluationRepository
+import com.klee.sapio.domain.InstalledApplicationsDataSource
 import com.klee.sapio.domain.FetchEvaluationHistoryUseCase
 import com.klee.sapio.domain.model.Environment
 import com.klee.sapio.domain.model.Evaluation
@@ -23,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -181,11 +184,47 @@ class AppEvaluationsViewModelTest {
         )
     }
 
+    @Test
+    fun `listEvaluations allows evaluating an installed app`() = runTest(dispatcher) {
+        val vm = buildViewModel(unsafeEnabled = false, installedPackage = "pkg")
+
+        vm.listEvaluations("pkg")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.canEvaluate)
+    }
+
+    @Test
+    fun `listEvaluations forbids evaluating an app that is not installed`() = runTest(dispatcher) {
+        val vm = buildViewModel(unsafeEnabled = false, installedPackage = null)
+
+        vm.listEvaluations("pkg")
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canEvaluate)
+    }
+
+    @Test
+    fun `listEvaluations forbids evaluating on google play services`() = runTest(dispatcher) {
+        val vm = buildViewModel(
+            unsafeEnabled = false,
+            installedPackage = "pkg",
+            gmsType = GmsType.GOOGLE_PLAY_SERVICES
+        )
+
+        vm.listEvaluations("pkg")
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canEvaluate)
+    }
+
     private fun buildViewModel(
         unsafeEnabled: Boolean,
         returnNullEvals: Boolean = false,
         iconUrl: String? = "https://icon",
-        history: Map<Environment, EvaluationHistory>? = null
+        history: Map<Environment, EvaluationHistory>? = null,
+        installedPackage: String? = null,
+        gmsType: Int = GmsType.MICROG
     ): AppEvaluationsViewModel {
         val mockRepository = object : EvaluationRepository {
             override suspend fun listLatestEvaluations(pageNumber: Int): Result<List<Evaluation>> =
@@ -226,9 +265,28 @@ class AppEvaluationsViewModelTest {
             override fun isUnsafeConfigurationEnabled(): Boolean = unsafeEnabled
         }
 
+        val installedApplications = object : InstalledApplicationsDataSource {
+            override fun listInstalledApplications(): List<InstalledApplication> = emptyList()
+
+            override fun getInstalledApplication(packageName: String): InstalledApplication? {
+                if (packageName != installedPackage) {
+                    return null
+                }
+
+                return InstalledApplication(packageName, packageName, "1.0")
+            }
+        }
+        val deviceInfo = object : DeviceInfo {
+            override fun getGmsType() = gmsType
+
+            override suspend fun isPermissive() = UserType.STANDARD
+        }
+
         return AppEvaluationsViewModel(
             fetchHistoryUseCase,
-            settingsObj
+            settingsObj,
+            installedApplications,
+            deviceInfo
         ).apply {
             ioDispatcher = dispatcher
         }

@@ -141,6 +141,10 @@ class EvaluationsFragment : Fragment() {
             startTakingScreenshot(appName, packageName)
         }
 
+        mBinding.evaluateButton.setOnClickListener {
+            (requireActivity() as MainActivity).navigateToEvaluate(packageName, appName)
+        }
+
         hideCard()
 
         if (shareImmediately) {
@@ -163,14 +167,14 @@ class EvaluationsFragment : Fragment() {
 
     private fun hideCard() {
         mBinding.card.visibility = View.INVISIBLE
-        mBinding.shareButton.visibility = View.INVISIBLE
+        mBinding.actionBar.visibility = View.INVISIBLE
         mBinding.progressBar.visibility = View.VISIBLE
     }
 
     private fun showCard() {
         mBinding.progressBar.visibility = View.GONE
         mBinding.card.visibility = View.VISIBLE
-        mBinding.shareButton.visibility = View.VISIBLE
+        mBinding.actionBar.visibility = View.VISIBLE
     }
 
     private fun onElementsLoaded(callback: () -> Unit) {
@@ -214,7 +218,8 @@ class EvaluationsFragment : Fragment() {
             bareAospSharesRow = showBareAospUser && showBareAospRoot
         )
 
-        mBinding.shareButton.isEnabled = showMicrogUser || showBareAospUser
+        mBinding.shareButton.isVisible = showMicrogUser || showBareAospUser
+        mBinding.evaluateButton.isVisible = state.canEvaluate
     }
 
     private fun renderCellPair(

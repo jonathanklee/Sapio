@@ -59,6 +59,7 @@
     <string name="bad_short">Unusable</string>
     <string name="unknown">Unknown</string>
     <string name="share">Share</string>
+    <string name="evaluate">Evaluate</string>
     <string name="share_text">Feel free to share your evaluation on social media to raise awareness among app developers about respecting users\' personal data.</string>
     <string name="share_android_compatibility">%1$s Android Compatibility</string>
     <string name="share_compatibility_report">Android compatibility for %1$s</string>
