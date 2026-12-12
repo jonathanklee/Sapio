@@ -6,81 +6,67 @@ import androidx.work.WorkerParameters
 import com.klee.sapio.domain.DeviceInfo
 import com.klee.sapio.domain.EvaluationRepository
 import com.klee.sapio.domain.InstalledApplicationsDataSource
+import com.klee.sapio.domain.model.Evaluation
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.InstalledApplication
-import com.klee.sapio.domain.model.UserType
-import com.klee.sapio.ui.model.Rating
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlin.random.Random
 
 class CompatibilityCheckWorker(
     appContext: Context,
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            applicationContext,
-            CompatibilityWorkerEntryPoint::class.java
-        )
-        val deviceConfiguration = entryPoint.deviceConfiguration()
-        val gmsType = deviceConfiguration.getGmsType()
+    private val entryPoint by lazy {
+        EntryPointAccessors.fromApplication(applicationContext, CompatibilityWorkerEntryPoint::class.java)
+    }
 
+    override suspend fun doWork(): Result {
+        val deviceInfo = entryPoint.deviceConfiguration()
+        val gmsType = deviceInfo.getGmsType()
         if (gmsType == GmsType.GOOGLE_PLAY_SERVICES) {
             return Result.success()
         }
 
-        val installedApps = entryPoint.installedApplicationsRepository()
-            .listInstalledApplications()
-
-        val evaluationRepository = entryPoint.evaluationRepository()
-        val userType = UserType.STANDARD
-
-        val badApps = mutableListOf<InstalledApplication>()
-        val averageApps = mutableListOf<InstalledApplication>()
-        for (app in installedApps) {
-            when {
-                isBadCompatibility(evaluationRepository, app, gmsType, userType) -> {
-                    badApps.add(app)
-                }
-                isAverageCompatibility(evaluationRepository, app, gmsType, userType) -> {
-                    averageApps.add(app)
-                }
-            }
-        }
-
-        if (badApps.isNotEmpty()) {
-            val badApp = badApps[Random.nextInt(badApps.size)]
-            CompatibilityNotificationManager(applicationContext).show(badApp)
-        } else if (averageApps.isNotEmpty()) {
-            val averageApp = averageApps[Random.nextInt(averageApps.size)]
-            CompatibilityNotificationManager(applicationContext).show(averageApp)
+        val latestEvaluations = fetchLatestEvaluations(gmsType, deviceInfo.isPermissive())
+        val history = CompatibilityNotificationHistory(applicationContext)
+        val notification = selectNotification(CompatibilityNotificationCandidates(latestEvaluations), history)
+        if (notification != null) {
+            CompatibilityNotificationManager(applicationContext).show(notification)
+            history.record(notification)
         }
 
         return Result.success()
     }
 
-    private suspend fun isBadCompatibility(
-        evaluationRepository: EvaluationRepository,
-        app: InstalledApplication,
-        gmsType: Int,
-        userType: Int
-    ): Boolean {
-        val evaluation = evaluationRepository.fetchEvaluation(app.packageName, gmsType, userType).getOrNull()
-        return evaluation?.rating == Rating.BAD
+    private suspend fun fetchLatestEvaluations(gmsType: Int, userType: Int): Map<InstalledApplication, Evaluation?> {
+        val evaluationRepository = entryPoint.evaluationRepository()
+        val latestEvaluations = mutableMapOf<InstalledApplication, Evaluation?>()
+        for (app in listCandidateApplications()) {
+            evaluationRepository.fetchEvaluation(app.packageName, gmsType, userType)
+                .onSuccess { evaluation -> latestEvaluations[app] = evaluation }
+        }
+
+        return latestEvaluations
     }
 
-    private suspend fun isAverageCompatibility(
-        evaluationRepository: EvaluationRepository,
-        app: InstalledApplication,
-        gmsType: Int,
-        userType: Int
-    ): Boolean {
-        val evaluation = evaluationRepository.fetchEvaluation(app.packageName, gmsType, userType).getOrNull()
-        return evaluation?.rating == Rating.AVERAGE
+    private fun listCandidateApplications(): List<InstalledApplication> {
+        return entryPoint.installedApplicationsRepository()
+            .listInstalledApplications()
+            .filter { it.packageName != applicationContext.packageName }
+    }
+
+    private fun selectNotification(
+        candidates: CompatibilityNotificationCandidates,
+        history: CompatibilityNotificationHistory
+    ): CompatibilityNotification? {
+        val preferredMode = history.nextMode()
+        val excludedPackage = history.lastRequestedPackage()
+
+        return candidates.select(preferredMode, excludedPackage)
+            ?: candidates.select(preferredMode.other(), excludedPackage)
     }
 }
 

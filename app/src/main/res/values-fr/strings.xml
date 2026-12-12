@@ -61,10 +61,13 @@
     <string name="share_android_compatibility">%1$s Compatibilité Android</string>
     <string name="share_compatibility_report">Compatibilité Android pour %1$s</string>
     <string name="compatibility_check_channel_name">Vérifications de compatibilité</string>
-    <string name="compatibility_check_channel_description">Notifications sur les applications incompatibles avec votre configuration.</string>
+    <string name="compatibility_check_channel_description">Notifications sur le fonctionnement de vos applications avec votre configuration.</string>
     <string name="compatibility_check_notification_title">App incompatible</string>
     <string name="compatibility_check_notification_body">L\'application %1$s ne semble pas fonctionner correctement sans Google Play Services. Aidez-nous à faire du bruit - partagez ceci et taguez le développeur pour demander une version respectueuse de la vie privée !</string>
     <string name="compatibility_check_notification_share_action">Partager maintenant</string>
+    <string name="evaluation_request_notification_title">%1$s fonctionne-t-elle correctement ?</string>
+    <string name="evaluation_request_notification_body">Dites aux autres utilisateurs comment %1$s fonctionne sur votre téléphone sans Google Play Services. Cela ne prend que quelques secondes.</string>
+    <string name="evaluation_request_notification_action">Évaluer</string>
     <string name="support_privacy_focused_apps">Des applications Android qui vous respectent !</string>
     <string name="show_unsafe">Environnements</string>
     <string name="general">Général</string>

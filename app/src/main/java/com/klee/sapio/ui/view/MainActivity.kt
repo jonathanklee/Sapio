@@ -9,6 +9,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,6 +37,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_APP_NAME = "appName"
         const val EXTRA_SHARE_IMMEDIATELY = "shareImmediately"
         const val EXTRA_NOTIFICATION_ID = "notificationId"
+        const val EXTRA_EVALUATE = "evaluate"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +93,12 @@ class MainActivity : AppCompatActivity() {
         val appName = intent.getStringExtra(EXTRA_APP_NAME).orEmpty()
         val shareImmediately = intent.getBooleanExtra(EXTRA_SHARE_IMMEDIATELY, false)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
+        if (intent.getBooleanExtra(EXTRA_EVALUATE, false)) {
+            NotificationManagerCompat.from(this).cancel(notificationId)
+            navigateToEvaluate(packageName, appName)
+            return
+        }
+
         navigateToEvaluations(packageName, appName, shareImmediately, notificationId)
     }
 
@@ -103,6 +111,11 @@ class MainActivity : AppCompatActivity() {
 
     fun navigateToContribute() {
         mBinding.bottomNavigation.selectedItemId = R.id.contribute
+    }
+
+    private fun navigateToEvaluate(packageName: String, appName: String) {
+        displayFragment(ContributeFragment.newEvaluationInstance(packageName, appName))
+        mBinding.bottomNavigation.menu.findItem(R.id.contribute).isChecked = true
     }
 
     fun navigateToEvaluations(

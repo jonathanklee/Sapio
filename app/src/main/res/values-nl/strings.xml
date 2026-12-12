@@ -60,10 +60,13 @@
     <string name="donate">Trakteer me op een koffie</string>
     <string name="settings">Instellingen</string>
     <string name="compatibility_check_channel_name">Compatibiliteitscontroles</string>
-    <string name="compatibility_check_channel_description">Meldingen over apps die niet compatibel zijn met uw configuratie.</string>
+    <string name="compatibility_check_channel_description">Meldingen over hoe uw apps werken met uw configuratie.</string>
     <string name="compatibility_check_notification_title">Incompatibele app</string>
     <string name="compatibility_check_notification_body">%1$s lijkt niet goed te werken zonder Google Play Services. Help ons om de aandacht te vestigen — deel dit en tag de ontwikkelaar om een privacyvriendelijke versie te vragen!</string>
     <string name="compatibility_check_notification_share_action">Nu delen</string>
+    <string name="evaluation_request_notification_title">Werkt %1$s goed?</string>
+    <string name="evaluation_request_notification_body">Laat andere gebruikers weten hoe %1$s werkt op uw telefoon zonder Google Play Services. Het duurt maar een paar seconden.</string>
+    <string name="evaluation_request_notification_action">Beoordelen</string>
     <string name="rating_rules"><![CDATA[<a href="%1$s">Beoordelingsregels</a>]]></string>
     <string name="i_have_read_and_i_understand_the_rating_rules">Ik heb de beoordelingsregels gelezen en begrijp ze</string>
     <string name="show_unsafe">Omgevingen</string>

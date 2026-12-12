@@ -60,10 +60,13 @@
     <string name="donate">Einen Kaffee ausgeben</string>
     <string name="settings">Einstellungen</string>
     <string name="compatibility_check_channel_name">Kompatibilitätsprüfungen</string>
-    <string name="compatibility_check_channel_description">Benachrichtigungen über Apps, die mit Ihrer Konfiguration nicht kompatibel sind.</string>
+    <string name="compatibility_check_channel_description">Benachrichtigungen darüber, wie Ihre Apps mit Ihrer Konfiguration funktionieren.</string>
     <string name="compatibility_check_notification_title">Inkompatible App</string>
     <string name="compatibility_check_notification_body">%1$s scheint ohne Google Play Services nicht richtig zu funktionieren. Helfen Sie uns, auf das Problem aufmerksam zu machen — teilen Sie dies und markieren Sie den Entwickler, um eine datenschutzfreundliche Version anzufordern!</string>
     <string name="compatibility_check_notification_share_action">Jetzt teilen</string>
+    <string name="evaluation_request_notification_title">Funktioniert %1$s richtig?</string>
+    <string name="evaluation_request_notification_body">Teilen Sie anderen Nutzern mit, wie %1$s auf Ihrem Telefon ohne Google Play Services funktioniert. Es dauert nur wenige Sekunden.</string>
+    <string name="evaluation_request_notification_action">Bewerten</string>
     <string name="rating_rules"><![CDATA[<a href="%1$s">Bewertungsregeln</a>]]></string>
     <string name="i_have_read_and_i_understand_the_rating_rules">Ich habe die Bewertungsregeln gelesen und verstehe sie</string>
     <string name="show_unsafe">Umgebungen</string>
