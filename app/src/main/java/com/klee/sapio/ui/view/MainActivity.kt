@@ -109,11 +109,7 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
-    fun navigateToContribute() {
-        mBinding.bottomNavigation.selectedItemId = R.id.contribute
-    }
-
-    private fun navigateToEvaluate(packageName: String, appName: String) {
+    fun navigateToEvaluate(packageName: String, appName: String) {
         displayFragment(ContributeFragment.newEvaluationInstance(packageName, appName))
         mBinding.bottomNavigation.menu.findItem(R.id.contribute).isChecked = true
     }

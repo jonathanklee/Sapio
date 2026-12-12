@@ -14,7 +14,7 @@ import com.klee.sapio.ui.model.Rating
 
 class MyAppsAdapter(
     private val onAppSelected: (packageName: String, appName: String) -> Unit,
-    private val onContribute: () -> Unit
+    private val onEvaluate: (packageName: String, appName: String) -> Unit
 ) : ListAdapter<InstalledAppWithRating, MyAppsAdapter.ViewHolder>(DiffCallback) {
 
     companion object {
@@ -79,7 +79,7 @@ class MyAppsAdapter(
             if (item.evaluation != null) {
                 onAppSelected(item.installedApp.packageName, item.installedApp.name)
             } else {
-                onContribute()
+                onEvaluate(item.installedApp.packageName, item.installedApp.name)
             }
         }
     }

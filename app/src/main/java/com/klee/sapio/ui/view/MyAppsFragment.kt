@@ -30,8 +30,8 @@ class MyAppsFragment : Fragment() {
             onAppSelected = { packageName, appName ->
                 (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName)
             },
-            onContribute = {
-                (requireActivity() as MainActivity).navigateToContribute()
+            onEvaluate = { packageName, appName ->
+                (requireActivity() as MainActivity).navigateToEvaluate(packageName, appName)
             }
         )
         mBinding.recyclerView.adapter = mAdapter
