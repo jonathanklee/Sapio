@@ -8,6 +8,7 @@ import com.klee.sapio.domain.FetchAppEvaluationUseCase
 import com.klee.sapio.domain.InstalledApplicationsDataSource
 import com.klee.sapio.domain.model.CachedDeviceApp
 import com.klee.sapio.domain.model.Evaluation
+import com.klee.sapio.domain.model.InstalledApplication
 import com.klee.sapio.ui.model.InstalledAppWithRating
 import com.klee.sapio.ui.state.MyAppsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -57,11 +58,11 @@ class MyAppsViewModel @Inject constructor(
             } else {
                 _uiState.update { it.copy(isLoading = true, progress = 0) }
                 val entities = withContext(ioDispatcher) { deviceAppCacheRepository.getAll() }
-                val lastCachedAt = entities.maxOfOrNull { it.cachedAt }
+                val oldestCachedAt = entities.minOfOrNull { it.cachedAt }
 
-                if (entities.isNotEmpty() && isCacheValid(lastCachedAt)) {
+                if (entities.isNotEmpty() && isCacheValid(oldestCachedAt)) {
                     val result = buildListFromEntities(entities)
-                    lastLoadTime = lastCachedAt
+                    lastLoadTime = oldestCachedAt
                     _uiState.update { it.copy(items = result, isLoading = false) }
                 } else {
                     fetchFromWebAndSave()
@@ -80,76 +81,93 @@ class MyAppsViewModel @Inject constructor(
         val result = mutableListOf<InstalledAppWithRating>()
         entities.forEachIndexed { index, entity ->
             val installedApp = installedMap[entity.packageName] ?: return@forEachIndexed
-            val evaluation = entity.rating?.let { rating ->
-                Evaluation(
-                    name = installedApp.name,
-                    packageName = entity.packageName,
-                    iconUrl = null,
-                    rating = rating,
-                    microg = 0,
-                    secure = 0,
-                    updatedAt = null,
-                    createdAt = null,
-                    publishedAt = null,
-                    versionName = null,
-                    brokenFeatures = null
-                )
-            }
-            result.add(InstalledAppWithRating(installedApp, evaluation))
+            result.add(InstalledAppWithRating(installedApp, cachedEvaluation(installedApp, entity.rating)))
             _uiState.update { it.copy(progress = ((index + 1) * 100) / total) }
         }
         return result
     }
 
-    private suspend fun fetchFromWebAndSave() {
-        val gmsType = deviceInfo.getGmsType()
-        val userType = deviceInfo.isPermissive()
-
-        val installedApps = withContext(ioDispatcher) {
-            installedApplicationsDataSource.listInstalledApplications()
-        }
-
-        val total = installedApps.size
-        val semaphore = Semaphore(PARALLEL_REQUESTS)
-        val completed = AtomicInteger(0)
-
-        val result = coroutineScope {
-            installedApps.map { app ->
-                async(ioDispatcher) {
-                    semaphore.withPermit {
-                        val evaluation = fetchAppEvaluationUseCase(
-                            app.packageName,
-                            gmsType,
-                            userType
-                        ).getOrNull()
-                        _uiState.update { state ->
-                            state.copy(progress = (completed.incrementAndGet() * 100) / total)
-                        }
-                        InstalledAppWithRating(app, evaluation)
-                    }
-                }
-            }.awaitAll()
-        }
-
-        val now = System.currentTimeMillis()
-        val entities = result.map { item ->
-            CachedDeviceApp(
-                packageName = item.installedApp.packageName,
-                rating = item.evaluation?.rating,
-                cachedAt = now
+    private fun cachedEvaluation(installedApp: InstalledApplication, rating: Int?): Evaluation? {
+        return rating?.let {
+            Evaluation(
+                name = installedApp.name,
+                packageName = installedApp.packageName,
+                iconUrl = null,
+                rating = it,
+                microg = 0,
+                secure = 0,
+                updatedAt = null,
+                createdAt = null,
+                publishedAt = null,
+                versionName = null,
+                brokenFeatures = null
             )
         }
+    }
+
+    private suspend fun fetchFromWebAndSave() {
+        val previousRatings = withContext(ioDispatcher) {
+            deviceAppCacheRepository.getAll().associate { it.packageName to it.rating }
+        }
+        val lookups = lookUpInstalledApps()
+        val now = System.currentTimeMillis()
+        val items = lookups.map { lookup -> lookup.toItem(previousRatings) }
+        val entities = lookups.map { lookup -> lookup.toCachedApp(previousRatings, now) }
 
         withContext(ioDispatcher) {
             deviceAppCacheRepository.replaceAll(entities)
         }
 
-        lastLoadTime = now
-        _uiState.update { it.copy(items = result, isLoading = false, isRefreshing = false) }
+        lastLoadTime = if (lookups.all { it.result.isSuccess }) now else null
+        _uiState.update { it.copy(items = items, isLoading = false, isRefreshing = false) }
     }
+
+    private suspend fun lookUpInstalledApps(): List<AppLookup> {
+        val gmsType = deviceInfo.getGmsType()
+        val userType = deviceInfo.isPermissive()
+        val installedApps = withContext(ioDispatcher) {
+            installedApplicationsDataSource.listInstalledApplications()
+        }
+        val total = installedApps.size
+        val semaphore = Semaphore(PARALLEL_REQUESTS)
+        val completed = AtomicInteger(0)
+
+        return coroutineScope {
+            installedApps.map { app ->
+                async(ioDispatcher) {
+                    semaphore.withPermit {
+                        val result = fetchAppEvaluationUseCase(app.packageName, gmsType, userType)
+                        _uiState.update { state ->
+                            state.copy(progress = (completed.incrementAndGet() * 100) / total)
+                        }
+                        AppLookup(app, result)
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    private fun AppLookup.toItem(previousRatings: Map<String, Int?>): InstalledAppWithRating {
+        val evaluation = result.getOrElse { cachedEvaluation(app, previousRatings[app.packageName]) }
+        return InstalledAppWithRating(app, evaluation)
+    }
+
+    private fun AppLookup.toCachedApp(previousRatings: Map<String, Int?>, now: Long): CachedDeviceApp {
+        if (result.isFailure) {
+            return CachedDeviceApp(app.packageName, previousRatings[app.packageName], cachedAt = STALE)
+        }
+
+        return CachedDeviceApp(app.packageName, result.getOrNull()?.rating, cachedAt = now)
+    }
+
+    private class AppLookup(
+        val app: InstalledApplication,
+        val result: Result<Evaluation?>
+    )
 
     companion object {
         private const val CACHE_VALIDITY_MS = 86_400_000L
-        private const val PARALLEL_REQUESTS = 10
+        private const val PARALLEL_REQUESTS = 4
+        private const val STALE = 0L
     }
 }

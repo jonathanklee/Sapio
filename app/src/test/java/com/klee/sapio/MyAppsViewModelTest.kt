@@ -157,6 +157,45 @@ class MyAppsViewModelTest {
         assertNull(vm.uiState.value.items.single().evaluation?.rating)
     }
 
+    @Test
+    fun `a failed lookup keeps the previously cached rating`() = runTest(dispatcher) {
+        val cache = FakeCache(listOf(cached("pkg.one", rating = 2, cachedAt = 0L)))
+        val vm = buildViewModel(cache = cache, evaluations = FakeEvaluations(failure = IllegalStateException()))
+
+        vm.loadApps(forceRefresh = true)
+        advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.items.single().evaluation?.rating)
+        assertEquals(2, cache.saved.single().rating)
+    }
+
+    @Test
+    fun `a failed lookup is cached as stale so the next load retries it`() = runTest(dispatcher) {
+        val cache = FakeCache(emptyList())
+        val vm = buildViewModel(cache = cache, evaluations = FakeEvaluations(failure = IllegalStateException()))
+
+        vm.loadApps(forceRefresh = true)
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.items.single().evaluation)
+        assertEquals(0L, cache.saved.single().cachedAt)
+    }
+
+    @Test
+    fun `loadApps goes to the network when one cached entry is stale`() = runTest(dispatcher) {
+        val now = System.currentTimeMillis()
+        val cache = FakeCache(
+            listOf(cached("pkg.one", rating = 1, cachedAt = now), cached("pkg.two", rating = null, cachedAt = 0L))
+        )
+        val evaluations = FakeEvaluations()
+        val vm = buildViewModel(cache = cache, evaluations = evaluations)
+
+        vm.loadApps()
+        advanceUntilIdle()
+
+        assertEquals(1, evaluations.calls)
+    }
+
     private fun buildViewModel(
         cache: FakeCache,
         evaluations: FakeEvaluations = FakeEvaluations()
@@ -203,7 +242,8 @@ class MyAppsViewModelTest {
     }
 
     private class FakeEvaluations(
-        private val rating: Int? = 1
+        private val rating: Int? = 1,
+        private val failure: Throwable? = null
     ) : FetchAppEvaluationUseCase(NoopRepository()) {
         var calls = 0
 
@@ -213,6 +253,10 @@ class MyAppsViewModelTest {
             userType: Int
         ): Result<Evaluation?> {
             calls++
+            if (failure != null) {
+                return Result.failure(failure)
+            }
+
             val evaluation = rating?.let {
                 Evaluation(
                     name = packageName,

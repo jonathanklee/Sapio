@@ -104,6 +104,7 @@ open class EvaluationService @Inject constructor(
         val okHttpClient = OkHttpClient()
             .newBuilder()
             .cache(Cache(context.cacheDir, CACHE_MAX_SIZE))
+            .addInterceptor(RateLimitRetryInterceptor())
             .build()
 
         val objectMapper = ObjectMapper()
