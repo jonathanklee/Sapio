@@ -104,6 +104,9 @@ class SearchViewModelTest {
         override suspend fun existingIcon(iconName: String): Result<List<Icon>> =
             Result.success(emptyList())
         override suspend fun deleteIcon(id: Int): Result<Unit> = Result.success(Unit)
+    }, object : com.klee.sapio.domain.DeviceInfo {
+        override fun getGmsType(): Int = com.klee.sapio.domain.model.GmsType.MICROG
+        override suspend fun isPermissive(): Int = com.klee.sapio.domain.model.UserType.STANDARD
     }) {
         override suspend operator fun invoke(pattern: String): Result<List<Evaluation>> = Result.success(result)
     }

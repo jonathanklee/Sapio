@@ -131,7 +131,7 @@ class EvaluationServiceTest {
     fun searchEvaluation_returnsEmptyOnIOException() = runBlocking {
         Mockito.`when`(mockSettings.getUnsafeConfigurationLevel()).thenReturn(0)
         val api = object : EvaluationApi by failingApi() {
-            override suspend fun searchAsync(name: String, packageName: String, rooted: Int): StrapiAnswer {
+            override suspend fun searchAsync(name: String, packageName: String, rooted: Int, pageSize: Int): StrapiAnswer {
                 throw IOException("boom")
             }
         }
@@ -142,13 +142,13 @@ class EvaluationServiceTest {
     }
 
     @Test
-    fun searchEvaluation_happyPathDistinctByPackage() = runBlocking {
+    fun searchEvaluation_keepsOneEvaluationPerEnvironment() = runBlocking {
         Mockito.`when`(mockSettings.getUnsafeConfigurationLevel()).thenReturn(0)
         val evalA = StrapiElement(1, createEvaluation("A", "pkgA"))
         val evalADuplicate = StrapiElement(2, createEvaluation("A2", "pkgA"))
         val answer = StrapiAnswer(arrayListOf(evalA, evalADuplicate), StrapiMeta(null))
         val api = object : EvaluationApi by failingApi() {
-            override suspend fun searchAsync(name: String, packageName: String, rooted: Int): StrapiAnswer = answer
+            override suspend fun searchAsync(name: String, packageName: String, rooted: Int, pageSize: Int): StrapiAnswer = answer
         }
         setApi(api)
 
@@ -156,6 +156,21 @@ class EvaluationServiceTest {
         assertEquals(1, result.size)
         assertEquals("pkgA", result.first().packageName)
         assertEquals("A", result.first().name)
+    }
+
+    @Test
+    fun searchEvaluation_keepsEachEnvironmentOfAnApplication() = runBlocking {
+        Mockito.`when`(mockSettings.getUnsafeConfigurationLevel()).thenReturn(0)
+        val microg = StrapiElement(1, createEvaluation("A", "pkgA").copy(microg = 1))
+        val bareAosp = StrapiElement(2, createEvaluation("A", "pkgA").copy(microg = 2))
+        val answer = StrapiAnswer(arrayListOf(microg, bareAosp), StrapiMeta(null))
+        val api = object : EvaluationApi by failingApi() {
+            override suspend fun searchAsync(name: String, packageName: String, rooted: Int, pageSize: Int): StrapiAnswer = answer
+        }
+        setApi(api)
+
+        val result = service.searchEvaluation("a").getOrThrow()
+        assertEquals(listOf(1, 2), result.map { it.microg })
     }
 
     @Test
@@ -317,7 +332,7 @@ class EvaluationServiceTest {
     private fun failingApi(): EvaluationApi = object : EvaluationApi {
         override suspend fun listLatestEvaluationsAsync(root: Int, pageNumber: Int) =
             throw NotImplementedError()
-        override suspend fun searchAsync(name: String, packageName: String, rooted: Int) =
+        override suspend fun searchAsync(name: String, packageName: String, rooted: Int, pageSize: Int) =
             throw NotImplementedError()
         override suspend fun existingEvaluationsAsync(packageName: String, pageNumber: Int, pageSize: Int) =
             throw NotImplementedError()

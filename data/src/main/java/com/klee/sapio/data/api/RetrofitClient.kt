@@ -48,7 +48,8 @@ interface EvaluationApi {
     suspend fun searchAsync(
         @Query("filters[\$or][0][name][\$contains]") name: String,
         @Query("filters[\$or][1][packageName][\$contains]") packageName: String,
-        @Query("filters[\$and][2][rooted][\$lte]") rooted: Int
+        @Query("filters[\$and][2][rooted][\$lte]") rooted: Int,
+        @Query("pagination[pageSize]") pageSize: Int
     ): StrapiAnswer
 
     @GET("sapio-applications?sort=updatedAt:Desc&populate[icon]=*")
@@ -139,7 +140,8 @@ open class EvaluationService @Inject constructor(
             val strapiAnswer = evaluationsApi.searchAsync(
                 pattern,
                 pattern,
-                settings.getUnsafeConfigurationLevel()
+                settings.getUnsafeConfigurationLevel(),
+                EVALUATION_PAGE_SIZE
             )
 
             strapiAnswer.data.map { it.attributes }
@@ -147,7 +149,7 @@ open class EvaluationService @Inject constructor(
                     compareByDescending<Evaluation> { it.icon != null }
                         .thenByDescending { it.updatedAt }
                 )
-                .distinctBy { it.packageName }
+                .distinctBy { Triple(it.packageName, it.microg, it.secure) }
         }
 
     open suspend fun existingEvaluations(packageName: String): Result<List<StrapiElement>> =
