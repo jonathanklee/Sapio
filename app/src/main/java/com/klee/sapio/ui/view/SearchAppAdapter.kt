@@ -1,6 +1,8 @@
 package com.klee.sapio.ui.view
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
@@ -10,6 +12,8 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.klee.sapio.databinding.SearchAppCardBinding
 import com.klee.sapio.domain.model.Evaluation
+import com.klee.sapio.ui.model.Label
+import com.klee.sapio.ui.model.Rating
 
 class SearchAppAdapter(
     private val mContext: Context,
@@ -46,6 +50,13 @@ class SearchAppAdapter(
         val element = holder.binding
         element.appName.text = app.name
         element.packageName.text = app.packageName
+        element.emoji.setImageResource(Rating.create(app.rating).drawable)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val microgLabel = Label.create(mContext, app.microg)
+            element.microG.text = microgLabel.text
+            element.microG.backgroundTintList = ColorStateList.valueOf(microgLabel.color)
+        }
 
         Glide.with(mContext.applicationContext).clear(holder.binding.image)
         val iconUrl = app.iconUrl

@@ -65,7 +65,6 @@ class MyAppsAdapter(
         }
 
         val rating = item.evaluation?.rating
-        element.infoIcon.visibility = View.VISIBLE
         if (rating != null) {
             element.emoji.setImageResource(Rating.create(rating).drawable)
             element.emoji.visibility = View.VISIBLE

@@ -84,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="12dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
@@ -102,15 +102,6 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/infoIcon"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
-                    android:layout_marginStart="4dp"
-                    android:visibility="gone"
-                    app:srcCompat="@mipmap/ic_info_foreground"
-                    app:tint="?android:colorPrimary" />
 
             </LinearLayout>
 
