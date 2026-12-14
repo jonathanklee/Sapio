@@ -14,6 +14,7 @@ import com.klee.sapio.databinding.SearchAppCardBinding
 import com.klee.sapio.domain.model.Evaluation
 import com.klee.sapio.ui.model.Label
 import com.klee.sapio.ui.model.Rating
+import com.klee.sapio.ui.model.ratingSubtitle
 
 class SearchAppAdapter(
     private val mContext: Context,
@@ -49,7 +50,7 @@ class SearchAppAdapter(
         val app = getItem(position)
         val element = holder.binding
         element.appName.text = app.name
-        element.packageName.text = app.packageName
+        element.subtitle.text = ratingSubtitle(mContext.resources, app.rating, app.updatedAt)
         element.emoji.setImageResource(Rating.create(app.rating).drawable)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

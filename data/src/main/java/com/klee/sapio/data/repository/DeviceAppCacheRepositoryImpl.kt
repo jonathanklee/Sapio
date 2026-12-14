@@ -23,11 +23,13 @@ class DeviceAppCacheRepositoryImpl @Inject constructor(
 private fun DeviceAppEntity.toDomain(): CachedDeviceApp = CachedDeviceApp(
     packageName = packageName,
     rating = rating,
-    cachedAt = cachedAt
+    cachedAt = cachedAt,
+    updatedAt = updatedAt
 )
 
 private fun CachedDeviceApp.toEntity(): DeviceAppEntity = DeviceAppEntity(
     packageName = packageName,
     rating = rating,
-    cachedAt = cachedAt
+    cachedAt = cachedAt,
+    updatedAt = updatedAt
 )

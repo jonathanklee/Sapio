@@ -22,7 +22,11 @@ enum class RatingGroup(@StringRes val title: Int, @DrawableRes val icon: Int) {
     companion object {
 
         fun of(app: InstalledAppWithRating): RatingGroup {
-            return when (app.evaluation?.rating) {
+            return of(app.evaluation?.rating)
+        }
+
+        fun of(rating: Int?): RatingGroup {
+            return when (rating) {
                 null -> NOT_RATED
                 Rating.GOOD -> PERFECT
                 Rating.AVERAGE -> PARTIAL

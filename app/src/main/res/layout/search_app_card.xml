@@ -70,13 +70,13 @@
                     android:textSize="16sp" />
 
                 <TextView
-                    android:id="@+id/packageName"
+                    android:id="@+id/subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="PackageName"
-                    android:textSize="12sp" />
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/microG"

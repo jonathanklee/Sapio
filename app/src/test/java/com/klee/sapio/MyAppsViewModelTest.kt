@@ -27,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.Date
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyAppsViewModelTest {
@@ -196,6 +197,41 @@ class MyAppsViewModelTest {
         assertEquals(1, evaluations.calls)
     }
 
+    @Test
+    fun `a fetched evaluation date is saved in the cache`() = runTest(dispatcher) {
+        val cache = FakeCache(emptyList())
+        val vm = buildViewModel(cache = cache, evaluations = FakeEvaluations(updatedAt = EVALUATION_DATE))
+
+        vm.loadApps(forceRefresh = true)
+        advanceUntilIdle()
+
+        assertEquals(EVALUATION_DATE, cache.saved.single().updatedAt)
+    }
+
+    @Test
+    fun `a cached evaluation date is shown without hitting the network`() = runTest(dispatcher) {
+        val now = System.currentTimeMillis()
+        val cache = FakeCache(listOf(cached("pkg.one", rating = 1, cachedAt = now, updatedAt = EVALUATION_DATE)))
+        val vm = buildViewModel(cache = cache)
+
+        vm.loadApps()
+        advanceUntilIdle()
+
+        assertEquals(EVALUATION_DATE, vm.uiState.value.items.single().evaluation?.updatedAt)
+    }
+
+    @Test
+    fun `a failed lookup keeps the previously cached evaluation date`() = runTest(dispatcher) {
+        val cache = FakeCache(listOf(cached("pkg.one", rating = 2, cachedAt = 0L, updatedAt = EVALUATION_DATE)))
+        val vm = buildViewModel(cache = cache, evaluations = FakeEvaluations(failure = IllegalStateException()))
+
+        vm.loadApps(forceRefresh = true)
+        advanceUntilIdle()
+
+        assertEquals(EVALUATION_DATE, vm.uiState.value.items.single().evaluation?.updatedAt)
+        assertEquals(EVALUATION_DATE, cache.saved.single().updatedAt)
+    }
+
     private fun buildViewModel(
         cache: FakeCache,
         evaluations: FakeEvaluations = FakeEvaluations()
@@ -210,8 +246,8 @@ class MyAppsViewModelTest {
         }
     }
 
-    private fun cached(packageName: String, rating: Int?, cachedAt: Long) =
-        CachedDeviceApp(packageName, rating, cachedAt)
+    private fun cached(packageName: String, rating: Int?, cachedAt: Long, updatedAt: Date? = null) =
+        CachedDeviceApp(packageName, rating, cachedAt, updatedAt)
 
     private class FakeInstalledApplications : InstalledApplicationsDataSource {
         override fun listInstalledApplications() =
@@ -243,7 +279,8 @@ class MyAppsViewModelTest {
 
     private class FakeEvaluations(
         private val rating: Int? = 1,
-        private val failure: Throwable? = null
+        private val failure: Throwable? = null,
+        private val updatedAt: Date? = null
     ) : FetchAppEvaluationUseCase(NoopRepository()) {
         var calls = 0
 
@@ -265,7 +302,7 @@ class MyAppsViewModelTest {
                     rating = it,
                     microg = gmsType,
                     secure = userType,
-                    updatedAt = null,
+                    updatedAt = updatedAt,
                     createdAt = null,
                     publishedAt = null,
                     versionName = null,
@@ -290,5 +327,6 @@ class MyAppsViewModelTest {
 
     private companion object {
         const val STALE_TIMESTAMP = 1_000L
+        val EVALUATION_DATE = Date(1_700_000_000_000L)
     }
 }

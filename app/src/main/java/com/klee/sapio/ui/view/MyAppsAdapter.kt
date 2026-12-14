@@ -19,6 +19,7 @@ import com.klee.sapio.ui.model.InstalledAppWithRating
 import com.klee.sapio.ui.model.MyAppsListItem
 import com.klee.sapio.ui.model.Rating
 import com.klee.sapio.ui.model.RatingGroup
+import com.klee.sapio.ui.model.ratingSubtitle
 
 class MyAppsAdapter(
     private val onAppSelected: (packageName: String, appName: String) -> Unit,
@@ -113,7 +114,11 @@ class MyAppsAdapter(
         val element = holder.binding
 
         element.appName.text = item.installedApp.name
-        element.packageName.text = item.installedApp.packageName
+        element.subtitle.text = ratingSubtitle(
+            holder.itemView.resources,
+            item.evaluation?.rating,
+            item.evaluation?.updatedAt
+        )
         try {
             val pm = holder.itemView.context.packageManager
             val appInfo = pm.getApplicationInfo(item.installedApp.packageName, 0)

@@ -17,8 +17,7 @@ import com.klee.sapio.domain.model.Evaluation
 import com.klee.sapio.domain.model.UserType
 import com.klee.sapio.ui.model.Label
 import com.klee.sapio.ui.model.Rating
-import com.klee.sapio.ui.model.relativeDate
-import java.util.Date
+import com.klee.sapio.ui.model.ratingSubtitle
 
 class FeedAppAdapter(
     private val mContext: Context,
@@ -51,9 +50,7 @@ class FeedAppAdapter(
         val app = getItem(position)
         val element = holder.binding
         element.appName.text = app.name
-        element.packageName.text = app.packageName
-
-        element.updatedDate.text = formatDateAgo(app.updatedAt)
+        element.subtitle.text = ratingSubtitle(mContext.resources, app.rating, app.updatedAt)
 
         element.emoji.setImageResource(Rating.create(app.rating).drawable)
 
@@ -92,6 +89,4 @@ class FeedAppAdapter(
         super.onViewRecycled(holder)
         Glide.with(mContext.applicationContext).clear(holder.binding.image)
     }
-
-    private fun formatDateAgo(date: Date?): String = relativeDate(date, mContext.resources)
 }

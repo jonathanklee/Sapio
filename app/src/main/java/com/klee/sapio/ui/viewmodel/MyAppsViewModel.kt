@@ -81,14 +81,14 @@ class MyAppsViewModel @Inject constructor(
         val result = mutableListOf<InstalledAppWithRating>()
         entities.forEachIndexed { index, entity ->
             val installedApp = installedMap[entity.packageName] ?: return@forEachIndexed
-            result.add(InstalledAppWithRating(installedApp, cachedEvaluation(installedApp, entity.rating)))
+            result.add(InstalledAppWithRating(installedApp, cachedEvaluation(installedApp, entity)))
             _uiState.update { it.copy(progress = ((index + 1) * 100) / total) }
         }
         return result
     }
 
-    private fun cachedEvaluation(installedApp: InstalledApplication, rating: Int?): Evaluation? {
-        return rating?.let {
+    private fun cachedEvaluation(installedApp: InstalledApplication, cachedApp: CachedDeviceApp?): Evaluation? {
+        return cachedApp?.rating?.let {
             Evaluation(
                 name = installedApp.name,
                 packageName = installedApp.packageName,
@@ -96,7 +96,7 @@ class MyAppsViewModel @Inject constructor(
                 rating = it,
                 microg = 0,
                 secure = 0,
-                updatedAt = null,
+                updatedAt = cachedApp.updatedAt,
                 createdAt = null,
                 publishedAt = null,
                 versionName = null,
@@ -106,13 +106,13 @@ class MyAppsViewModel @Inject constructor(
     }
 
     private suspend fun fetchFromWebAndSave() {
-        val previousRatings = withContext(ioDispatcher) {
-            deviceAppCacheRepository.getAll().associate { it.packageName to it.rating }
+        val previousApps = withContext(ioDispatcher) {
+            deviceAppCacheRepository.getAll().associateBy { it.packageName }
         }
         val lookups = lookUpInstalledApps()
         val now = System.currentTimeMillis()
-        val items = lookups.map { lookup -> lookup.toItem(previousRatings) }
-        val entities = lookups.map { lookup -> lookup.toCachedApp(previousRatings, now) }
+        val items = lookups.map { lookup -> lookup.toItem(previousApps) }
+        val entities = lookups.map { lookup -> lookup.toCachedApp(previousApps, now) }
 
         withContext(ioDispatcher) {
             deviceAppCacheRepository.replaceAll(entities)
@@ -147,17 +147,19 @@ class MyAppsViewModel @Inject constructor(
         }
     }
 
-    private fun AppLookup.toItem(previousRatings: Map<String, Int?>): InstalledAppWithRating {
-        val evaluation = result.getOrElse { cachedEvaluation(app, previousRatings[app.packageName]) }
+    private fun AppLookup.toItem(previousApps: Map<String, CachedDeviceApp>): InstalledAppWithRating {
+        val evaluation = result.getOrElse { cachedEvaluation(app, previousApps[app.packageName]) }
         return InstalledAppWithRating(app, evaluation)
     }
 
-    private fun AppLookup.toCachedApp(previousRatings: Map<String, Int?>, now: Long): CachedDeviceApp {
+    private fun AppLookup.toCachedApp(previousApps: Map<String, CachedDeviceApp>, now: Long): CachedDeviceApp {
         if (result.isFailure) {
-            return CachedDeviceApp(app.packageName, previousRatings[app.packageName], cachedAt = STALE)
+            val previousApp = previousApps[app.packageName]
+            return CachedDeviceApp(app.packageName, previousApp?.rating, cachedAt = STALE, previousApp?.updatedAt)
         }
 
-        return CachedDeviceApp(app.packageName, result.getOrNull()?.rating, cachedAt = now)
+        val evaluation = result.getOrNull()
+        return CachedDeviceApp(app.packageName, evaluation?.rating, cachedAt = now, evaluation?.updatedAt)
     }
 
     private class AppLookup(
