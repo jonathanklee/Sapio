@@ -99,4 +99,5 @@
         <item quantity="one">Hace %d año</item>
         <item quantity="other">Hace %d años</item>
     </plurals>
+    <string name="not_rated">Sin evaluar</string>
 </resources>

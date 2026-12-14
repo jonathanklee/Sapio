@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/my_apps"
+        android:icon="@drawable/ic_phone"
+        android:title="@string/device_title"/>
+
+    <item
         android:id="@+id/feed"
         android:icon="@drawable/ic_home"
         android:title="@string/feed_title"/>
@@ -9,11 +14,6 @@
         android:id="@+id/search"
         android:icon="@drawable/ic_search"
         android:title="@string/search_title"/>
-
-    <item
-        android:id="@+id/my_apps"
-        android:icon="@drawable/ic_phone"
-        android:title="@string/device_title"/>
 
     <item
         android:id="@+id/contribute"

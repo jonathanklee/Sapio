@@ -106,4 +106,5 @@
         <item quantity="one">%d year ago</item>
         <item quantity="other">%d years ago</item>
     </plurals>
+    <string name="not_rated">Not rated</string>
 </resources>

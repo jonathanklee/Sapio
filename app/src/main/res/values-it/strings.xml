@@ -99,4 +99,5 @@
         <item quantity="one">%d anno fa</item>
         <item quantity="other">%d anni fa</item>
     </plurals>
+    <string name="not_rated">Non valutata</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.klee.sapio.databinding.FragmentMyAppsBinding
+import com.klee.sapio.ui.model.toMyAppsListItems
 import com.klee.sapio.ui.viewmodel.MyAppsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -52,7 +53,7 @@ class MyAppsFragment : Fragment() {
                 mAdapter.submitList(emptyList())
                 mBinding.progressBar.visibility = View.VISIBLE
             } else {
-                mAdapter.submitList(state.items)
+                mAdapter.submitList(state.items.toMyAppsListItems())
                 mBinding.progressBar.visibility = View.GONE
             }
             mBinding.recyclerView.visibility =

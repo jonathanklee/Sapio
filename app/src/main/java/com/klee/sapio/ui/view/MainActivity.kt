@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         mChooseAppViewModel.uiState
 
         if (savedInstanceState == null) {
-            displayFragment(FeedFragment())
+            displayFragment(MyAppsFragment())
             handleDeepLinkIntent(intent)
         }
 
@@ -62,8 +62,8 @@ class MainActivity : AppCompatActivity() {
                 override fun handleOnBackPressed() {
                     if (supportFragmentManager.backStackEntryCount > 0) {
                         supportFragmentManager.popBackStack()
-                    } else if (mBinding.bottomNavigation.selectedItemId != R.id.feed) {
-                        mBinding.bottomNavigation.selectedItemId = R.id.feed
+                    } else if (mBinding.bottomNavigation.selectedItemId != R.id.my_apps) {
+                        mBinding.bottomNavigation.selectedItemId = R.id.my_apps
                     } else {
                         finish()
                     }

@@ -99,4 +99,5 @@
         <item quantity="one">%d jaar geleden</item>
         <item quantity="other">%d jaar geleden</item>
     </plurals>
+    <string name="not_rated">Niet beoordeeld</string>
 </resources>
