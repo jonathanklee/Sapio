@@ -129,6 +129,7 @@ class MyAppsAdapter(
             }
             element.image.setImageDrawable(icon)
         } catch (ignored: PackageManager.NameNotFoundException) {
+            element.image.setImageDrawable(null)
         }
 
         val rating = item.evaluation?.rating

@@ -119,7 +119,8 @@ class MyAppsViewModelTest {
     @Test
     fun `loadApps ignores a second call while the cache is still fresh`() = runTest(dispatcher) {
         val cache = FakeCache(listOf(cached("pkg.one", rating = 1, cachedAt = System.currentTimeMillis())))
-        val vm = buildViewModel(cache = cache)
+        val evaluations = FakeEvaluations()
+        val vm = buildViewModel(cache = cache, evaluations = evaluations)
 
         vm.loadApps()
         advanceUntilIdle()
@@ -129,6 +130,7 @@ class MyAppsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, cache.reads)
+        assertEquals(0, evaluations.calls)
     }
 
     @Test
@@ -189,12 +191,77 @@ class MyAppsViewModelTest {
             listOf(cached("pkg.one", rating = 1, cachedAt = now), cached("pkg.two", rating = null, cachedAt = 0L))
         )
         val evaluations = FakeEvaluations()
+        val installed = FakeInstalledApplications(ONE, TWO)
+        val vm = buildViewModel(cache = cache, evaluations = evaluations, installed = installed)
+
+        vm.loadApps()
+        advanceUntilIdle()
+
+        assertEquals(2, evaluations.calls)
+    }
+
+    @Test
+    fun `a stale entry of an uninstalled application does not trigger the network`() = runTest(dispatcher) {
+        val now = System.currentTimeMillis()
+        val cache = FakeCache(
+            listOf(cached("pkg.one", rating = 1, cachedAt = now), cached("pkg.gone", rating = null, cachedAt = 0L))
+        )
+        val evaluations = FakeEvaluations()
         val vm = buildViewModel(cache = cache, evaluations = evaluations)
 
         vm.loadApps()
         advanceUntilIdle()
 
-        assertEquals(1, evaluations.calls)
+        assertEquals(0, evaluations.calls)
+    }
+
+    @Test
+    fun `an application uninstalled after loading is removed from the list`() = runTest(dispatcher) {
+        val now = System.currentTimeMillis()
+        val cache = FakeCache(
+            listOf(cached("pkg.one", rating = 1, cachedAt = now), cached("pkg.two", rating = 2, cachedAt = now))
+        )
+        val installed = FakeInstalledApplications(ONE, TWO)
+        val evaluations = FakeEvaluations()
+        val vm = buildViewModel(cache = cache, evaluations = evaluations, installed = installed)
+        vm.loadApps()
+        advanceUntilIdle()
+
+        installed.apps = listOf(ONE)
+        vm.loadApps()
+        advanceUntilIdle()
+
+        assertEquals(listOf("pkg.one"), vm.uiState.value.items.map { it.installedApp.packageName })
+        assertEquals(0, evaluations.calls)
+    }
+
+    @Test
+    fun `an application installed after loading is added to the list`() = runTest(dispatcher) {
+        val cache = FakeCache(listOf(cached("pkg.one", rating = 1, cachedAt = System.currentTimeMillis())))
+        val installed = FakeInstalledApplications(ONE)
+        val vm = buildViewModel(cache = cache, installed = installed)
+        vm.loadApps()
+        advanceUntilIdle()
+
+        installed.apps = listOf(ONE, TWO)
+        vm.loadApps()
+        advanceUntilIdle()
+
+        assertEquals(listOf("pkg.one", "pkg.two"), vm.uiState.value.items.map { it.installedApp.packageName })
+    }
+
+    @Test
+    fun `an installed application missing from the cache triggers the network`() = runTest(dispatcher) {
+        val cache = FakeCache(listOf(cached("pkg.one", rating = 1, cachedAt = System.currentTimeMillis())))
+        val evaluations = FakeEvaluations()
+        val installed = FakeInstalledApplications(ONE, TWO)
+        val vm = buildViewModel(cache = cache, evaluations = evaluations, installed = installed)
+
+        vm.loadApps()
+        advanceUntilIdle()
+
+        assertEquals(2, evaluations.calls)
+        assertEquals(listOf("pkg.one", "pkg.two"), vm.uiState.value.items.map { it.installedApp.packageName })
     }
 
     @Test
@@ -234,10 +301,11 @@ class MyAppsViewModelTest {
 
     private fun buildViewModel(
         cache: FakeCache,
-        evaluations: FakeEvaluations = FakeEvaluations()
+        evaluations: FakeEvaluations = FakeEvaluations(),
+        installed: FakeInstalledApplications = FakeInstalledApplications(ONE)
     ): MyAppsViewModel {
         return MyAppsViewModel(
-            FakeInstalledApplications(),
+            installed,
             evaluations,
             FakeDeviceInfo(),
             cache
@@ -249,9 +317,10 @@ class MyAppsViewModelTest {
     private fun cached(packageName: String, rating: Int?, cachedAt: Long, updatedAt: Date? = null) =
         CachedDeviceApp(packageName, rating, cachedAt, updatedAt)
 
-    private class FakeInstalledApplications : InstalledApplicationsDataSource {
-        override fun listInstalledApplications() =
-            listOf(InstalledApplication("One", "pkg.one", "1.0"))
+    private class FakeInstalledApplications(vararg initial: InstalledApplication) : InstalledApplicationsDataSource {
+        var apps: List<InstalledApplication> = initial.toList()
+
+        override fun listInstalledApplications() = apps
 
         override fun getInstalledApplication(packageName: String) =
             listInstalledApplications().firstOrNull { it.packageName == packageName }
@@ -328,5 +397,7 @@ class MyAppsViewModelTest {
     private companion object {
         const val STALE_TIMESTAMP = 1_000L
         val EVALUATION_DATE = Date(1_700_000_000_000L)
+        val ONE = InstalledApplication("One", "pkg.one", "1.0")
+        val TWO = InstalledApplication("Two", "pkg.two", "1.0")
     }
 }

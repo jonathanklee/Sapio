@@ -42,9 +42,13 @@ class MyAppsFragment : Fragment() {
         }
 
         collectState()
-        mViewModel.loadApps()
 
         return mBinding.root
+    }
+
+    override fun onStart() {
+        super.onStart()
+        mViewModel.loadApps()
     }
 
     private fun collectState() {

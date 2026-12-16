@@ -48,43 +48,51 @@ class MyAppsViewModel @Inject constructor(
     }
 
     fun loadApps(forceRefresh: Boolean = false) {
-        if (_uiState.value.isLoading || _uiState.value.isRefreshing) return
-        if (!forceRefresh && _uiState.value.items.isNotEmpty() && isCacheValid(lastLoadTime)) return
+        if (_uiState.value.isLoading || _uiState.value.isRefreshing) {
+            return
+        }
 
         viewModelScope.launch {
+            val installedApps = withContext(ioDispatcher) {
+                installedApplicationsDataSource.listInstalledApplications()
+            }
+
             if (forceRefresh) {
                 _uiState.update { it.copy(isLoading = true, isRefreshing = true, progress = 0) }
-                fetchFromWebAndSave()
-            } else {
+                fetchFromWebAndSave(installedApps)
+            } else if (!isDisplayedListUpToDate(installedApps)) {
                 _uiState.update { it.copy(isLoading = true, progress = 0) }
-                val entities = withContext(ioDispatcher) { deviceAppCacheRepository.getAll() }
-                val oldestCachedAt = entities.minOfOrNull { it.cachedAt }
-
-                if (entities.isNotEmpty() && isCacheValid(oldestCachedAt)) {
-                    val result = buildListFromEntities(entities)
-                    lastLoadTime = oldestCachedAt
-                    _uiState.update { it.copy(items = result, isLoading = false) }
-                } else {
-                    fetchFromWebAndSave()
-                }
+                loadFromCache(installedApps)
             }
         }
     }
 
-    private suspend fun buildListFromEntities(
-        entities: List<CachedDeviceApp>
-    ): List<InstalledAppWithRating> {
-        val installedMap = withContext(ioDispatcher) {
-            installedApplicationsDataSource.listInstalledApplications().associateBy { it.packageName }
+    private fun isDisplayedListUpToDate(installedApps: List<InstalledApplication>): Boolean {
+        val displayedPackages = _uiState.value.items.map { it.installedApp.packageName }.toSet()
+        val installedPackages = installedApps.map { it.packageName }.toSet()
+        return displayedPackages.isNotEmpty() &&
+            isCacheValid(lastLoadTime) &&
+            displayedPackages == installedPackages
+    }
+
+    private suspend fun loadFromCache(installedApps: List<InstalledApplication>) {
+        val cachedApps = withContext(ioDispatcher) {
+            deviceAppCacheRepository.getAll().associateBy { it.packageName }
         }
-        val total = entities.size
-        val result = mutableListOf<InstalledAppWithRating>()
-        entities.forEachIndexed { index, entity ->
-            val installedApp = installedMap[entity.packageName] ?: return@forEachIndexed
-            result.add(InstalledAppWithRating(installedApp, cachedEvaluation(installedApp, entity)))
-            _uiState.update { it.copy(progress = ((index + 1) * 100) / total) }
+        val installedCachedApps = installedApps.mapNotNull { cachedApps[it.packageName] }
+        val isEveryAppCached = installedCachedApps.size == installedApps.size
+        val oldestCachedAt = installedCachedApps.minOfOrNull { it.cachedAt }
+
+        if (!isEveryAppCached || !isCacheValid(oldestCachedAt)) {
+            fetchFromWebAndSave(installedApps)
+            return
         }
-        return result
+
+        val items = installedApps.map { app ->
+            InstalledAppWithRating(app, cachedEvaluation(app, cachedApps[app.packageName]))
+        }
+        lastLoadTime = oldestCachedAt
+        _uiState.update { it.copy(items = items, isLoading = false) }
     }
 
     private fun cachedEvaluation(installedApp: InstalledApplication, cachedApp: CachedDeviceApp?): Evaluation? {
@@ -105,11 +113,11 @@ class MyAppsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun fetchFromWebAndSave() {
+    private suspend fun fetchFromWebAndSave(installedApps: List<InstalledApplication>) {
         val previousApps = withContext(ioDispatcher) {
             deviceAppCacheRepository.getAll().associateBy { it.packageName }
         }
-        val lookups = lookUpInstalledApps()
+        val lookups = lookUp(installedApps)
         val now = System.currentTimeMillis()
         val items = lookups.map { lookup -> lookup.toItem(previousApps) }
         val entities = lookups.map { lookup -> lookup.toCachedApp(previousApps, now) }
@@ -122,12 +130,9 @@ class MyAppsViewModel @Inject constructor(
         _uiState.update { it.copy(items = items, isLoading = false, isRefreshing = false) }
     }
 
-    private suspend fun lookUpInstalledApps(): List<AppLookup> {
+    private suspend fun lookUp(installedApps: List<InstalledApplication>): List<AppLookup> {
         val gmsType = deviceInfo.getGmsType()
         val userType = deviceInfo.isPermissive()
-        val installedApps = withContext(ioDispatcher) {
-            installedApplicationsDataSource.listInstalledApplications()
-        }
         val total = installedApps.size
         val semaphore = Semaphore(PARALLEL_REQUESTS)
         val completed = AtomicInteger(0)
