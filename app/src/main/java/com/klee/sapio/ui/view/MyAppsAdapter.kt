@@ -1,8 +1,6 @@
 package com.klee.sapio.ui.view
 
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,11 +8,13 @@ import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import com.klee.sapio.databinding.MyAppCardBinding
 import com.klee.sapio.databinding.MyAppsHeaderBinding
 import com.klee.sapio.databinding.MyAppsSummaryBinding
 import com.klee.sapio.databinding.MyAppsSummaryCellBinding
+import com.klee.sapio.ui.glide.loadInstalledAppIcon
 import com.klee.sapio.ui.model.InstalledAppWithRating
 import com.klee.sapio.ui.model.MyAppsListItem
 import com.klee.sapio.ui.model.Rating
@@ -119,18 +119,9 @@ class MyAppsAdapter(
             item.evaluation?.rating,
             item.evaluation?.updatedAt
         )
-        try {
-            val pm = holder.itemView.context.packageManager
-            val appInfo = pm.getApplicationInfo(item.installedApp.packageName, 0)
-            val icon = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
-                appInfo.loadUnbadgedIcon(pm)
-            } else {
-                appInfo.loadIcon(pm)
-            }
-            element.image.setImageDrawable(icon)
-        } catch (ignored: PackageManager.NameNotFoundException) {
-            element.image.setImageDrawable(null)
-        }
+        Glide.with(element.image)
+            .loadInstalledAppIcon(item.installedApp.packageName)
+            .into(element.image)
 
         val rating = item.evaluation?.rating
         if (rating != null) {
@@ -148,6 +139,13 @@ class MyAppsAdapter(
             } else {
                 onEvaluate(item.installedApp.packageName, item.installedApp.name)
             }
+        }
+    }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        super.onViewRecycled(holder)
+        if (holder is AppViewHolder) {
+            Glide.with(holder.binding.image).clear(holder.binding.image)
         }
     }
 }

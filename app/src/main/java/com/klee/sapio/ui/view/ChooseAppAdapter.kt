@@ -1,14 +1,14 @@
 package com.klee.sapio.ui.view
 
-import android.content.pm.PackageManager
-import android.os.Build
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.klee.sapio.databinding.ChooseAppCardBinding
 import com.klee.sapio.domain.model.InstalledApplication
+import com.klee.sapio.ui.glide.loadInstalledAppIcon
 
 class ChooseAppAdapter(
     private val onAppClicked: (InstalledApplication) -> Unit
@@ -19,17 +19,10 @@ class ChooseAppAdapter(
 
         fun bind(app: InstalledApplication) {
             binding.appName.text = app.name
-            try {
-                val pm = binding.root.context.packageManager
-                val appInfo = pm.getApplicationInfo(app.packageName, 0)
-                val icon = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
-                    appInfo.loadUnbadgedIcon(pm)
-                } else {
-                    appInfo.loadIcon(pm)
-                }
-                binding.appIcon.setImageDrawable(icon)
-            } catch (ignored: PackageManager.NameNotFoundException) {
-            }
+            Glide.with(binding.appIcon)
+                .loadInstalledAppIcon(app.packageName)
+                .into(binding.appIcon)
+
             binding.root.setOnClickListener { onAppClicked(app) }
             binding.appIcon.setOnClickListener { onAppClicked(app) }
         }

@@ -136,6 +136,7 @@ dependencies {
     implementation libs.androidx.constraintlayout
 
     implementation libs.glide
+    kapt libs.glide.compiler
     implementation libs.coil.compose
     implementation libs.coil.network.okhttp
 
