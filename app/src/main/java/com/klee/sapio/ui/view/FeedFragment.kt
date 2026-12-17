@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.klee.sapio.databinding.FragmentMainBinding
@@ -19,7 +20,7 @@ import javax.inject.Inject
 class FeedFragment : Fragment() {
 
     companion object {
-        private const val LOAD_MORE_THRESHOLD = 3
+        private const val LOAD_MORE_THRESHOLD = 10
     }
 
     @Inject
@@ -27,6 +28,7 @@ class FeedFragment : Fragment() {
 
     private lateinit var mBinding: FragmentMainBinding
     private lateinit var mFeedAppAdapter: FeedAppAdapter
+    private lateinit var mLoadingFooterAdapter: FeedLoadingFooterAdapter
     private val mViewModel by activityViewModels<FeedViewModel>()
     private var fetchJob: Job? = null
 
@@ -58,7 +60,8 @@ class FeedFragment : Fragment() {
         mFeedAppAdapter = FeedAppAdapter(requireContext(), mSettings) { packageName, appName ->
             (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName)
         }
-        mBinding.recyclerView.adapter = mFeedAppAdapter
+        mLoadingFooterAdapter = FeedLoadingFooterAdapter()
+        mBinding.recyclerView.adapter = ConcatAdapter(mFeedAppAdapter, mLoadingFooterAdapter)
     }
 
     private fun setupScrollListener() {
@@ -83,9 +86,16 @@ class FeedFragment : Fragment() {
                     loadMoreIfNeeded()
                 }
             }
+            showLoadingFooter(state.isLoadingMore)
             val isInitialLoad = state.isLoading && state.items.isEmpty()
             mBinding.progressBar.visibility = if (isInitialLoad) View.VISIBLE else View.GONE
             mBinding.refreshView.isRefreshing = false
+        }
+    }
+
+    private fun showLoadingFooter(isLoadingMore: Boolean) {
+        mBinding.recyclerView.post {
+            mLoadingFooterAdapter.isLoading = isLoadingMore
         }
     }
 
