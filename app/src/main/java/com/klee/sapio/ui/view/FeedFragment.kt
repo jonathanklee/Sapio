@@ -30,6 +30,7 @@ class FeedFragment : Fragment() {
     private lateinit var mFeedAppAdapter: FeedAppAdapter
     private val mEntranceAnimation = ListEntranceAnimation()
     private lateinit var mLoadingFooterAdapter: FeedLoadingFooterAdapter
+    private lateinit var mRefreshIndicator: DelayedRefreshIndicator
     private val mViewModel by activityViewModels<FeedViewModel>()
     private var fetchJob: Job? = null
 
@@ -44,6 +45,7 @@ class FeedFragment : Fragment() {
         collectFeed()
 
         mBinding.refreshView.useThemeColors()
+        mRefreshIndicator = DelayedRefreshIndicator(mBinding.refreshView)
         mBinding.refreshView.setOnRefreshListener {
             mViewModel.refresh()
         }
@@ -95,7 +97,7 @@ class FeedFragment : Fragment() {
             }
             showLoadingFooter(state.isLoadingMore)
             val isInitialLoad = state.isLoading && state.items.isEmpty()
-            mBinding.refreshView.isRefreshing = isInitialLoad || state.isRefreshing
+            mRefreshIndicator.render(isInitialLoad, state.isRefreshing)
         }
     }
 

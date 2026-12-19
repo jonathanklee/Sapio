@@ -18,6 +18,7 @@ class MyAppsFragment : Fragment() {
     private lateinit var mBinding: FragmentMyAppsBinding
     private lateinit var mAdapter: MyAppsAdapter
     private val mEntranceAnimation = ListEntranceAnimation()
+    private lateinit var mRefreshIndicator: DelayedRefreshIndicator
     private val mViewModel by activityViewModels<MyAppsViewModel>()
 
     override fun onCreateView(
@@ -39,6 +40,7 @@ class MyAppsFragment : Fragment() {
         mBinding.recyclerView.adapter = mAdapter
 
         mBinding.swipeRefreshLayout.useThemeColors()
+        mRefreshIndicator = DelayedRefreshIndicator(mBinding.swipeRefreshLayout)
         mBinding.swipeRefreshLayout.setOnRefreshListener {
             mViewModel.loadApps(forceRefresh = true)
         }
@@ -67,7 +69,7 @@ class MyAppsFragment : Fragment() {
             }
             mBinding.recyclerView.visibility =
                 if (state.isLoading) View.GONE else View.VISIBLE
-            mBinding.swipeRefreshLayout.isRefreshing = state.isLoading || state.isRefreshing
+            mRefreshIndicator.render(state.isLoading, state.isRefreshing)
         }
     }
 }

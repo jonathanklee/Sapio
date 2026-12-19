@@ -6,6 +6,8 @@
         <item name="indicatorColor">?attr/colorPrimary</item>
         <item name="indicatorSize">40dp</item>
         <item name="trackThickness">4dp</item>
+        <item name="showDelay">300</item>
+        <item name="minHideDelay">400</item>
     </style>
 
 </resources>

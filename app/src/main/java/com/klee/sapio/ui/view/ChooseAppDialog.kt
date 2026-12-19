@@ -43,10 +43,11 @@ class ChooseAppDialog : DialogFragment() {
 
         val adapter = ChooseAppAdapter { app -> onAppSelected(app) }
         recyclerView.adapter = adapter
+        mBinding.progressBar.show()
 
         viewModel.uiState.collectWhenStarted(viewLifecycleOwner) { state ->
             if (state.apps.isNotEmpty()) {
-                mBinding.progressBar.visibility = View.GONE
+                mBinding.progressBar.hide()
                 recyclerView.visibility = View.VISIBLE
             }
 

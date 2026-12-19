@@ -84,6 +84,7 @@ class EvaluationsFragment : Fragment() {
 
     private var shareImage: Uri? = null
     private var iconReady = false
+    private lateinit var mLoadingIndicator: DelayedRefreshIndicator
 
     companion object {
         const val TAG = "EvaluationsFragment"
@@ -153,6 +154,7 @@ class EvaluationsFragment : Fragment() {
 
         mBinding.loadingIndicator.isEnabled = false
         mBinding.loadingIndicator.useThemeColors()
+        mLoadingIndicator = DelayedRefreshIndicator(mBinding.loadingIndicator)
         hideCard()
 
         if (shareImmediately) {
@@ -177,11 +179,11 @@ class EvaluationsFragment : Fragment() {
     private fun hideCard() {
         mBinding.card.visibility = View.INVISIBLE
         mBinding.actionBar.visibility = View.INVISIBLE
-        mBinding.loadingIndicator.isRefreshing = true
+        mLoadingIndicator.render(isLoading = true, isRefreshing = false)
     }
 
     private fun showCard() {
-        mBinding.loadingIndicator.isRefreshing = false
+        mLoadingIndicator.render(isLoading = false, isRefreshing = false)
         mBinding.card.visibility = View.VISIBLE
         mBinding.actionBar.visibility = View.VISIBLE
     }
