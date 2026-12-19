@@ -62,7 +62,7 @@ class MyAppsFragment : Fragment() {
             }
             mBinding.recyclerView.visibility =
                 if (state.isLoading) View.GONE else View.VISIBLE
-            mBinding.swipeRefreshLayout.isRefreshing = false
+            mBinding.swipeRefreshLayout.isRefreshing = state.isRefreshing
         }
     }
 }

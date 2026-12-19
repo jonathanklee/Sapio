@@ -58,7 +58,7 @@ class MyAppsViewModel @Inject constructor(
             }
 
             if (forceRefresh) {
-                _uiState.update { it.copy(isLoading = true, isRefreshing = true, progress = 0) }
+                _uiState.update { it.copy(isRefreshing = true, progress = 0) }
                 fetchFromWebAndSave(installedApps)
             } else if (!isDisplayedListUpToDate(installedApps)) {
                 _uiState.update { it.copy(isLoading = true, progress = 0) }

@@ -13,11 +13,13 @@ import com.klee.sapio.domain.model.InstalledApplication
 import com.klee.sapio.domain.model.UploadEvaluation
 import com.klee.sapio.domain.model.UserType
 import com.klee.sapio.ui.viewmodel.MyAppsViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -147,6 +149,29 @@ class MyAppsViewModelTest {
         assertEquals(1, evaluations.calls)
         assertFalse(state.isRefreshing)
         assertTrue(cache.saved.isNotEmpty())
+    }
+
+    @Test
+    fun `forced refresh keeps the displayed list until the new ratings arrive`() = runTest(dispatcher) {
+        val cache = FakeCache(listOf(cached("pkg.one", rating = 1, cachedAt = System.currentTimeMillis())))
+        val gate = CompletableDeferred<Unit>()
+        val vm = buildViewModel(cache = cache, evaluations = FakeEvaluations(rating = 3, gate = gate))
+        vm.loadApps()
+        advanceUntilIdle()
+
+        vm.loadApps(forceRefresh = true)
+        runCurrent()
+
+        val refreshingState = vm.uiState.value
+        assertTrue(refreshingState.isRefreshing)
+        assertFalse(refreshingState.isLoading)
+        assertEquals(1, refreshingState.items.single().evaluation?.rating)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isRefreshing)
+        assertEquals(3, vm.uiState.value.items.single().evaluation?.rating)
     }
 
     @Test
@@ -349,7 +374,8 @@ class MyAppsViewModelTest {
     private class FakeEvaluations(
         private val rating: Int? = 1,
         private val failure: Throwable? = null,
-        private val updatedAt: Date? = null
+        private val updatedAt: Date? = null,
+        private val gate: CompletableDeferred<Unit>? = null
     ) : FetchAppEvaluationUseCase(NoopRepository()) {
         var calls = 0
 
@@ -359,6 +385,7 @@ class MyAppsViewModelTest {
             userType: Int
         ): Result<Evaluation?> {
             calls++
+            gate?.await()
             if (failure != null) {
                 return Result.failure(failure)
             }

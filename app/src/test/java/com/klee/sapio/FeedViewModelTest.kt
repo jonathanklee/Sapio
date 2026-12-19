@@ -9,11 +9,13 @@ import com.klee.sapio.domain.model.Icon
 import com.klee.sapio.domain.model.InstalledApplication
 import com.klee.sapio.domain.model.UploadEvaluation
 import com.klee.sapio.ui.viewmodel.FeedViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -121,6 +123,27 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun `refresh keeps the current items until the first page arrives`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val vm = FeedViewModel(useCaseWaitingAfterFirstCall(gate))
+        advanceUntilIdle()
+
+        vm.refresh()
+        runCurrent()
+
+        val refreshingState = vm.uiState.value
+        assertTrue(refreshingState.isRefreshing)
+        assertFalse(refreshingState.isLoading)
+        assertEquals(1, refreshingState.items.size)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isRefreshing)
+        assertEquals(1, vm.uiState.value.items.size)
+    }
+
+    @Test
     fun `error during load sets hasError in state`() = runTest(dispatcher) {
         val vm = FeedViewModel(useCaseAlwaysFailing())
         advanceUntilIdle()
@@ -152,6 +175,21 @@ class FeedViewModelTest {
                 } else {
                     Result.success(emptyList())
                 }
+            }
+        }
+    }
+
+    private fun useCaseWaitingAfterFirstCall(gate: CompletableDeferred<Unit>): ListLatestEvaluationsUseCase {
+        return object : ListLatestEvaluationsUseCase(emptyRepository()) {
+            private var calls = 0
+
+            override suspend fun invoke(pageNumber: Int): Result<List<Evaluation>> {
+                calls++
+                if (calls > 1) {
+                    gate.await()
+                }
+
+                return Result.success(listOf(eval("page-$pageNumber", pageNumber)))
             }
         }
     }

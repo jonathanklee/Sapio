@@ -89,7 +89,7 @@ class FeedFragment : Fragment() {
             showLoadingFooter(state.isLoadingMore)
             val isInitialLoad = state.isLoading && state.items.isEmpty()
             mBinding.progressBar.visibility = if (isInitialLoad) View.VISIBLE else View.GONE
-            mBinding.refreshView.isRefreshing = false
+            mBinding.refreshView.isRefreshing = state.isRefreshing
         }
     }
 
