@@ -116,7 +116,7 @@
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
                         android:text="@string/microg_label"
-                        android:textColor="@color/white"
+                        android:textColor="@color/blue_900"
                         android:textSize="11sp" />
 
                     <LinearLayout
@@ -152,7 +152,7 @@
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="2dp"
                                     android:text="@string/standard_label"
-                                    android:textColor="@color/white"
+                                    android:textColor="@color/purple_900"
                                     android:textSize="11sp" />
 
                                 <LinearLayout
@@ -431,7 +431,7 @@
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="2dp"
                                     android:text="@string/standard_label"
-                                    android:textColor="@color/white"
+                                    android:textColor="@color/purple_900"
                                     android:textSize="11sp" />
 
                                 <LinearLayout

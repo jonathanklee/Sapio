@@ -1,7 +1,6 @@
 package com.klee.sapio.ui.view
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
@@ -59,11 +58,8 @@ class FeedAppAdapter(
             val microgLabel = Label.create(mContext, app.microg)
             val secureLabel = Label.create(mContext, app.secure)
 
-            element.microG.text = microgLabel.text
-            element.microG.backgroundTintList = ColorStateList.valueOf(microgLabel.color)
-
-            element.secure.text = secureLabel.text
-            element.secure.backgroundTintList = ColorStateList.valueOf(secureLabel.color)
+            element.microG.showLabel(microgLabel)
+            element.secure.showLabel(secureLabel)
 
             if (mSettings.getUnsafeConfigurationLevel() == UserType.PERMISSIVE) {
                 element.secure.visibility = View.VISIBLE

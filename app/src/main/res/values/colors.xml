@@ -4,6 +4,8 @@
     <color name="purple_700">#FF3700B3</color>
     <color name="blue_200">#90CAF9</color>
     <color name="blue_700">#1976D2</color>
+    <color name="blue_900">#0D47A1</color>
+    <color name="purple_900">#4A148C</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="grey">#212121</color>

@@ -1,6 +1,5 @@
 package com.klee.sapio.ui.view
 
-import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -134,8 +133,7 @@ class EvaluateFragment : Fragment() {
 
     private fun showGmsType(gmsType: Int) {
         val label = Label.create(requireContext(), gmsType)
-        mBinding.microgConfiguration.text = label.text
-        mBinding.microgConfiguration.backgroundTintList = ColorStateList.valueOf(label.color)
+        mBinding.microgConfiguration.showLabel(label)
     }
 
     private fun showUserType(userType: Int?) {
@@ -145,8 +143,7 @@ class EvaluateFragment : Fragment() {
         }
 
         val label = Label.create(requireContext(), userType)
-        mBinding.secureConfiguration.text = label.text
-        mBinding.secureConfiguration.backgroundTintList = ColorStateList.valueOf(label.color)
+        mBinding.secureConfiguration.showLabel(label)
         mBinding.secureConfiguration.visibility = View.VISIBLE
     }
 

@@ -1,7 +1,6 @@
 package com.klee.sapio.ui.view
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
@@ -57,8 +56,7 @@ class SearchAppAdapter(
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val microgLabel = Label.create(mContext, app.microg)
-            element.microG.text = microgLabel.text
-            element.microG.backgroundTintList = ColorStateList.valueOf(microgLabel.color)
+            element.microG.showLabel(microgLabel)
         }
 
         Glide.with(mContext.applicationContext).clear(holder.binding.image)

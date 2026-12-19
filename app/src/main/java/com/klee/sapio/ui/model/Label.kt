@@ -7,7 +7,7 @@ import com.klee.sapio.R
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.UserType
 
-data class Label(val text: String, val color: Int) {
+data class Label(val text: String, val color: Int, val textColor: Int) {
 
     companion object {
         const val MICROG = GmsType.MICROG
@@ -20,21 +20,25 @@ data class Label(val text: String, val color: Int) {
             return when (label) {
                 MICROG -> Label(
                     context.getString(R.string.microg_label),
-                    context.getColor(R.color.blue_200)
+                    context.getColor(R.color.blue_200),
+                    context.getColor(R.color.blue_900)
                 )
                 BARE_AOSP -> Label(
                     context.getString(R.string.bare_aosp_label),
-                    context.getColor(R.color.blue_700)
+                    context.getColor(R.color.blue_700),
+                    context.getColor(R.color.white)
                 )
                 STANDARD -> Label(
                     context.getString(R.string.standard_label),
-                    context.getColor(R.color.purple_200)
+                    context.getColor(R.color.purple_200),
+                    context.getColor(R.color.purple_900)
                 )
                 PERMISSIVE -> Label(
                     context.getString(R.string.permissive_label),
-                    context.getColor(R.color.purple_700)
+                    context.getColor(R.color.purple_700),
+                    context.getColor(R.color.white)
                 )
-                else -> Label(" Empty label ", context.getColor(R.color.black))
+                else -> Label(" Empty label ", context.getColor(R.color.black), context.getColor(R.color.white))
             }
         }
     }
