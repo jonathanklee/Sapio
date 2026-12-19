@@ -1,5 +1,7 @@
 package com.klee.sapio.ui.view
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,16 +11,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +32,9 @@ import androidx.compose.ui.unit.sp
 import com.klee.sapio.R
 
 private val BROKEN_CHIP_COLOR = Color(0xFFE53935)
+private const val DOT_POP_DURATION_MS = 300
+private const val DOT_POP_STAGGER_MS = 60
+private const val DOT_POP_MAX_STAGGERED_ROWS = 8
 
 @Composable
 fun EvaluationHistorySheet(
@@ -49,23 +57,17 @@ fun EvaluationHistorySheet(
         )
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(rows) { row ->
-                HistoryRow(row, textColor, secondaryTextColor)
+            itemsIndexed(rows) { index, row ->
+                HistoryRow(row, index, textColor, secondaryTextColor)
             }
         }
     }
 }
 
 @Composable
-private fun HistoryRow(row: EvaluationHistoryRow, textColor: Color, secondaryTextColor: Color) {
+private fun HistoryRow(row: EvaluationHistoryRow, index: Int, textColor: Color, secondaryTextColor: Color) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Box(
-            Modifier
-                .padding(top = 4.dp)
-                .size(14.dp)
-                .clip(CircleShape)
-                .background(ratingColor(row.rating))
-        )
+        RatingDot(row.rating, index)
 
         Column(Modifier.padding(start = 12.dp)) {
             Text(
@@ -119,6 +121,34 @@ private fun OperatingSystemLine(operatingSystem: String, color: Color) {
             modifier = Modifier.padding(start = 4.dp)
         )
     }
+}
+
+@Composable
+private fun RatingDot(rating: Int, index: Int) {
+    val scale = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = DOT_POP_DURATION_MS,
+                delayMillis = DOT_POP_STAGGER_MS * index.coerceAtMost(DOT_POP_MAX_STAGGERED_ROWS),
+                easing = OVERSHOOT
+            )
+        )
+    }
+
+    Box(
+        Modifier
+            .padding(top = 4.dp)
+            .size(14.dp)
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
+            .clip(CircleShape)
+            .background(ratingColor(rating))
+    )
 }
 
 @Composable

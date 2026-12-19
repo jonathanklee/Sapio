@@ -1,9 +1,17 @@
 package com.klee.sapio.ui.view
 
+import android.view.animation.OvershootInterpolator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
@@ -18,9 +26,18 @@ private val AVERAGE_COLOR = Color(0xFFFFC107)
 private val BAD_COLOR = Color(0xFFF44336)
 private val LINE_COLOR = Color(0x66888888)
 
+private const val STEP_DURATION_MS = 120
+private const val START_DELAY_MS = 300
+private const val OVERSHOOT_TENSION = 2.5f
+private const val LINE_START = 0.5f
+internal val OVERSHOOT = OvershootInterpolator(OVERSHOOT_TENSION).let { interpolator ->
+    Easing { fraction -> interpolator.getInterpolation(fraction) }
+}
+
 @Composable
 fun EvaluationHistoryChart(ratings: List<Int>, modifier: Modifier = Modifier) {
     val points = ratings.takeLast(MAX_POINTS)
+    val progress = rememberTrendProgress(points)
 
     Canvas(modifier) {
         val radius = POINT_RADIUS.toPx()
@@ -31,20 +48,52 @@ fun EvaluationHistoryChart(ratings: List<Int>, modifier: Modifier = Modifier) {
             )
         }
 
-        offsets.zipWithNext { from, to ->
+        offsets.zipWithNext().forEachIndexed { index, (from, to) ->
             drawLine(
                 color = LINE_COLOR,
                 start = from,
-                end = to,
+                end = lerp(from, to, lineReveal(progress.value, index)),
                 strokeWidth = LINE_WIDTH.toPx(),
                 cap = StrokeCap.Round
             )
         }
 
         offsets.forEachIndexed { index, offset ->
-            drawCircle(color = ratingColor(points[index]), radius = radius, center = offset)
+            drawCircle(
+                color = ratingColor(points[index]),
+                radius = radius * dotScale(progress.value, index),
+                center = offset
+            )
         }
     }
+}
+
+@Composable
+private fun rememberTrendProgress(points: List<Int>): Animatable<Float, *> {
+    val progress = remember(points) { Animatable(0f) }
+
+    LaunchedEffect(points) {
+        progress.animateTo(
+            targetValue = points.size.toFloat(),
+            animationSpec = tween(
+                durationMillis = STEP_DURATION_MS * points.size,
+                delayMillis = START_DELAY_MS,
+                easing = LinearEasing
+            )
+        )
+    }
+
+    return progress
+}
+
+private fun dotScale(progress: Float, index: Int): Float {
+    val fraction = (progress - index).coerceIn(0f, 1f)
+
+    return OVERSHOOT.transform(fraction)
+}
+
+private fun lineReveal(progress: Float, index: Int): Float {
+    return ((progress - index - LINE_START) / (1f - LINE_START)).coerceIn(0f, 1f)
 }
 
 private fun horizontalPosition(index: Int, count: Int, width: Float, radius: Float): Float {
