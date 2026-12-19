@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class LoadingViewModel @Inject constructor(
+class SubmitEvaluationViewModel @Inject constructor(
     private val installedApplicationsDataSource: InstalledApplicationsDataSource,
     private val evaluateAppUseCase: EvaluateAppUseCase
 ) : ViewModel() {

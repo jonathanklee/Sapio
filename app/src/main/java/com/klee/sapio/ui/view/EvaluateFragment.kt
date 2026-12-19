@@ -6,11 +6,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStarted
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.chip.Chip
 import com.klee.sapio.R
@@ -18,8 +22,13 @@ import com.klee.sapio.databinding.FragmentEvaluateBinding
 import com.klee.sapio.domain.model.BrokenFeature
 import com.klee.sapio.ui.model.Label
 import com.klee.sapio.ui.model.Rating
+import com.klee.sapio.ui.state.EvaluateEvent
+import com.klee.sapio.ui.viewmodel.AppEvaluationsViewModel
 import com.klee.sapio.ui.viewmodel.EvaluateViewModel
+import com.klee.sapio.ui.viewmodel.SubmitEvaluationViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class EvaluateFragment : Fragment() {
@@ -31,6 +40,9 @@ class EvaluateFragment : Fragment() {
     private val mViewModel by viewModels<EvaluateViewModel>()
     private lateinit var mBinding: FragmentEvaluateBinding
     private lateinit var mBrokenFeaturesAnimator: RatingSectionAnimator
+    private lateinit var mValidateProgress: ButtonProgress
+    private val mSubmitViewModel by viewModels<SubmitEvaluationViewModel>()
+    private val mEvaluationsViewModel by activityViewModels<AppEvaluationsViewModel>()
 
     @RequiresApi(Build.VERSION_CODES.M)
     override fun onCreateView(
@@ -40,6 +52,7 @@ class EvaluateFragment : Fragment() {
     ): View {
         mBinding = FragmentEvaluateBinding.inflate(inflater, container, false)
         mBrokenFeaturesAnimator = RatingSectionAnimator(mBinding.note, mBinding.brokenFeaturesSection)
+        mValidateProgress = ButtonProgress(mBinding.validateButton)
 
         val packageName = arguments?.getString("package").orEmpty()
         val appName = arguments?.getString("name").orEmpty()
@@ -59,15 +72,13 @@ class EvaluateFragment : Fragment() {
         mBinding.brokenFeaturesChips.setOnCheckedStateChangeListener { _, _ -> updateButtonState() }
 
         mBinding.validateButton.setOnClickListener {
-            val rating = getRatingFromRadioId(mBinding.note.checkedRadioButtonId)
-            val brokenFeatures = if (rating == Rating.AVERAGE) getSelectedBrokenFeatures() else null
-            val bundle = bundleOf(
-                "package" to packageName,
-                "name" to appName,
-                "rating" to rating,
-                "brokenFeatures" to brokenFeatures?.let { ArrayList(it) }
-            )
-            findNavController().navigate(R.id.action_evaluateFragment_to_loadingFragment, bundle)
+            submit(packageName, appName)
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            mSubmitViewModel.events.collect { event ->
+                handleSubmitEvent(event)
+            }
         }
 
         mBinding.backButton.setOnClickListener {
@@ -75,6 +86,50 @@ class EvaluateFragment : Fragment() {
         }
 
         return mBinding.root
+    }
+
+    private fun submit(packageName: String, appName: String) {
+        val rating = getRatingFromRadioId(mBinding.note.checkedRadioButtonId)
+        val brokenFeatures = if (rating == Rating.AVERAGE) getSelectedBrokenFeatures() else null
+        showSubmitting(true)
+        mSubmitViewModel.submit(packageName, appName, rating, brokenFeatures)
+    }
+
+    private suspend fun handleSubmitEvent(event: EvaluateEvent) {
+        when (event) {
+            is EvaluateEvent.NavigateToSuccess -> navigateToSuccess(event)
+            is EvaluateEvent.ShowError -> showSubmitError()
+        }
+    }
+
+    private suspend fun navigateToSuccess(event: EvaluateEvent.NavigateToSuccess) {
+        mEvaluationsViewModel.listEvaluations(event.packageName)
+        mEvaluationsViewModel.uiState.first { it.evaluationsLoaded }
+        val bundle = bundleOf(
+            "package" to event.packageName,
+            "name" to event.appName
+        )
+
+        viewLifecycleOwner.withStarted {
+            findNavController().navigate(R.id.action_evaluateFragment_to_successFragment, bundle)
+        }
+    }
+
+    private suspend fun showSubmitError() {
+        viewLifecycleOwner.withStarted {
+            Toast.makeText(context, getString(R.string.upload_error), Toast.LENGTH_LONG).show()
+            showSubmitting(false)
+        }
+    }
+
+    private fun showSubmitting(submitting: Boolean) {
+        if (submitting) {
+            mValidateProgress.show()
+        } else {
+            mValidateProgress.hide()
+        }
+
+        mBinding.backButton.isEnabled = !submitting
     }
 
     private fun showGmsType(gmsType: Int) {

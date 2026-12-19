@@ -8,7 +8,7 @@ import com.klee.sapio.domain.EvaluateAppUseCase
 import com.klee.sapio.domain.InstalledApplicationsDataSource
 import com.klee.sapio.domain.model.InstalledApplication
 import com.klee.sapio.ui.state.EvaluateEvent
-import com.klee.sapio.ui.viewmodel.LoadingViewModel
+import com.klee.sapio.ui.viewmodel.SubmitEvaluationViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config.NONE
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = NONE, sdk = [Build.VERSION_CODES.M])
-class LoadingViewModelTest {
+class SubmitEvaluationViewModelTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -137,7 +137,7 @@ class LoadingViewModelTest {
     private fun buildViewModel(
         app: InstalledApplication? = fakeApp,
         useCaseResult: Result<Unit> = Result.success(Unit)
-    ): LoadingViewModel {
+    ): SubmitEvaluationViewModel {
         val fakeRepo = object : com.klee.sapio.domain.EvaluationRepository {
             override suspend fun listLatestEvaluations(pageNumber: Int) = Result.success(emptyList<com.klee.sapio.domain.model.Evaluation>())
             override suspend fun searchEvaluations(pattern: String) = Result.success(emptyList<com.klee.sapio.domain.model.Evaluation>())
@@ -171,6 +171,6 @@ class LoadingViewModelTest {
             }
         }
 
-        return LoadingViewModel(fakeInstalledAppsRepo, fakeUseCase)
+        return SubmitEvaluationViewModel(fakeInstalledAppsRepo, fakeUseCase)
     }
 }

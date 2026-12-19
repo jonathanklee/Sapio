@@ -179,7 +179,7 @@
             android:layout_weight="1"
             android:text="@string/previous" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/validateButton"
             android:layout_width="0dp"
             android:layout_height="56dp"
