@@ -17,6 +17,7 @@ class MyAppsFragment : Fragment() {
 
     private lateinit var mBinding: FragmentMyAppsBinding
     private lateinit var mAdapter: MyAppsAdapter
+    private val mEntranceAnimation = ListEntranceAnimation()
     private val mViewModel by activityViewModels<MyAppsViewModel>()
 
     override fun onCreateView(
@@ -28,8 +29,8 @@ class MyAppsFragment : Fragment() {
         mBinding.recyclerView.layoutManager = LinearLayoutManager(context)
 
         mAdapter = MyAppsAdapter(
-            onAppSelected = { packageName, appName ->
-                (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName)
+            onAppSelected = { packageName, appName, card ->
+                (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName, card)
             },
             onEvaluate = { packageName, appName ->
                 (requireActivity() as MainActivity).navigateToEvaluate(packageName, appName)
@@ -46,6 +47,11 @@ class MyAppsFragment : Fragment() {
         return mBinding.root
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        postponeTransitionUntilDrawn(view)
+    }
+
     override fun onStart() {
         super.onStart()
         mViewModel.loadApps()
@@ -57,7 +63,7 @@ class MyAppsFragment : Fragment() {
                 mAdapter.submitList(emptyList())
                 mBinding.progressBar.visibility = View.VISIBLE
             } else {
-                mAdapter.submitList(state.items.toMyAppsListItems())
+                mEntranceAnimation.submit(mAdapter, mBinding.recyclerView, state.items.toMyAppsListItems())
                 mBinding.progressBar.visibility = View.GONE
             }
             mBinding.recyclerView.visibility =

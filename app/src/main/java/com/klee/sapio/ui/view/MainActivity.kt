@@ -3,12 +3,15 @@ package com.klee.sapio.ui.view
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -16,6 +19,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.shape.ShapeAppearanceModel
+import com.google.android.material.transition.Hold
+import com.google.android.material.transition.MaterialContainerTransform
+import com.google.android.material.transition.MaterialFadeThrough
+import com.google.android.material.transition.MaterialSharedAxis
 import com.klee.sapio.R
 import com.klee.sapio.databinding.ActivityMainBinding
 import com.klee.sapio.ui.viewmodel.AppEvaluationsViewModel
@@ -28,6 +37,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var mBinding: ActivityMainBinding
     private val mEvaluationsViewModel by viewModels<AppEvaluationsViewModel>()
     private val mChooseAppViewModel by viewModels<ChooseAppViewModel>()
+    private val returnToMyAppsCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            mBinding.bottomNavigation.selectedItemId = R.id.my_apps
+        }
+    }
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -38,6 +52,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_SHARE_IMMEDIATELY = "shareImmediately"
         const val EXTRA_NOTIFICATION_ID = "notificationId"
         const val EXTRA_EVALUATE = "evaluate"
+        private const val CARD_TRANSFORM_DURATION_MS = 300L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,20 +71,8 @@ class MainActivity : AppCompatActivity() {
 
         handleEdgeToEdgeInsets()
 
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    if (supportFragmentManager.backStackEntryCount > 0) {
-                        supportFragmentManager.popBackStack()
-                    } else if (mBinding.bottomNavigation.selectedItemId != R.id.my_apps) {
-                        mBinding.bottomNavigation.selectedItemId = R.id.my_apps
-                    } else {
-                        finish()
-                    }
-                }
-            }
-        )
+        onBackPressedDispatcher.addCallback(this, returnToMyAppsCallback)
+        supportFragmentManager.addOnBackStackChangedListener { updateReturnToMyAppsCallback() }
 
         mBinding.bottomNavigation.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -79,8 +82,10 @@ class MainActivity : AppCompatActivity() {
                 R.id.contribute -> displayFragment(ContributeFragment())
                 R.id.options -> displayFragment(PreferencesFragment())
             }
+            updateReturnToMyAppsCallback(item.itemId)
             return@setOnItemSelectedListener true
         }
+        updateReturnToMyAppsCallback()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -99,38 +104,125 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        navigateToEvaluations(packageName, appName, shareImmediately, notificationId)
+        navigateToEvaluations(
+            packageName,
+            appName,
+            shareImmediately = shareImmediately,
+            notificationId = notificationId
+        )
     }
 
     fun navigateToAbout() {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, AboutFragment())
-            .addToBackStack(null)
-            .commit()
+        pushFragment(AboutFragment())
     }
 
     fun navigateToEvaluate(packageName: String, appName: String) {
         displayFragment(ContributeFragment.newEvaluationInstance(packageName, appName))
         mBinding.bottomNavigation.menu.findItem(R.id.contribute).isChecked = true
+        updateReturnToMyAppsCallback(R.id.contribute)
     }
 
     fun navigateToEvaluations(
         packageName: String,
         appName: String,
+        card: View? = null,
         shareImmediately: Boolean = false,
         notificationId: Int = -1
     ) {
         mEvaluationsViewModel.listEvaluations(packageName)
         val fragment = EvaluationsFragment.newInstance(packageName, appName, shareImmediately, notificationId)
+        if (card == null) {
+            pushFragment(fragment)
+            return
+        }
+
+        expandCard(card, fragment)
+    }
+
+    private fun displayFragment(fragment: Fragment) {
+        currentFragment()?.exitTransition = MaterialFadeThrough()
+        fragment.enterTransition = MaterialFadeThrough()
+
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .replace(R.id.fragment_container, fragment)
+            .commit()
+    }
+
+    private fun pushFragment(fragment: Fragment) {
+        currentFragment()?.apply {
+            exitTransition = forwardDepth()
+            reenterTransition = backwardDepth()
+        }
+        fragment.enterTransition = forwardDepth()
+        fragment.returnTransition = backwardDepth()
+
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
             .replace(R.id.fragment_container, fragment)
             .addToBackStack(null)
             .commit()
     }
 
-    private fun displayFragment(fragment: Fragment) {
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        supportFragmentManager.beginTransaction().replace(R.id.fragment_container, fragment).commit()
+    private fun expandCard(card: View, fragment: Fragment) {
+        currentFragment()?.apply {
+            exitTransition = Hold().setDuration(CARD_TRANSFORM_DURATION_MS)
+            reenterTransition = null
+        }
+        fragment.sharedElementEnterTransition = cardOpeningTransform(card)
+        fragment.sharedElementReturnTransition = cardClosingTransform(card)
+
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .addSharedElement(card, SharedCard.EVALUATIONS_SCREEN)
+            .replace(R.id.fragment_container, fragment)
+            .addToBackStack(null)
+            .commit()
+    }
+
+    private fun cardOpeningTransform(card: View): MaterialContainerTransform {
+        return cardTransform(card).apply {
+            startShapeAppearanceModel = cardShape(card)
+        }
+    }
+
+    private fun cardClosingTransform(card: View): MaterialContainerTransform {
+        return cardTransform(card).apply {
+            endShapeAppearanceModel = cardShape(card)
+        }
+    }
+
+    private fun cardTransform(card: View): MaterialContainerTransform {
+        return MaterialContainerTransform().apply {
+            drawingViewId = R.id.fragment_container
+            duration = CARD_TRANSFORM_DURATION_MS
+            scrimColor = Color.TRANSPARENT
+            fadeMode = MaterialContainerTransform.FADE_MODE_THROUGH
+            setAllContainerColors(MaterialColors.getColor(card, android.R.attr.colorBackground))
+        }
+    }
+
+    private fun cardShape(card: View): ShapeAppearanceModel {
+        val cornerRadius = (card as? CardView)?.radius ?: 0f
+        return ShapeAppearanceModel.builder().setAllCornerSizes(cornerRadius).build()
+    }
+
+    private fun forwardDepth(): MaterialSharedAxis {
+        return MaterialSharedAxis(MaterialSharedAxis.Z, true)
+    }
+
+    private fun backwardDepth(): MaterialSharedAxis {
+        return MaterialSharedAxis(MaterialSharedAxis.Z, false)
+    }
+
+    private fun updateReturnToMyAppsCallback(selectedTab: Int = mBinding.bottomNavigation.selectedItemId) {
+        val isOnRootScreen = supportFragmentManager.backStackEntryCount == 0
+        returnToMyAppsCallback.isEnabled = isOnRootScreen && selectedTab != R.id.my_apps
+    }
+
+    private fun currentFragment(): Fragment? {
+        return supportFragmentManager.findFragmentById(R.id.fragment_container)
     }
 
     private fun handleEdgeToEdgeInsets() {

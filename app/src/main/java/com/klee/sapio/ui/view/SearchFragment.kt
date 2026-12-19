@@ -25,7 +25,9 @@ class SearchFragment : Fragment() {
 
     private lateinit var mBinding: FragmentSearchBinding
     private lateinit var mSearchAppAdapter: SearchAppAdapter
+    private val mEntranceAnimation = ListEntranceAnimation()
     private val mViewModel by viewModels<SearchViewModel>()
+    private lateinit var mKeyboardDismissal: KeyboardDismissal
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -35,9 +37,10 @@ class SearchFragment : Fragment() {
         mBinding = FragmentSearchBinding.inflate(inflater, container, false)
         mBinding.recyclerView.layoutManager = LinearLayoutManager(context)
         mBinding.recyclerView.visibility = View.INVISIBLE
+        mKeyboardDismissal = KeyboardDismissal(mBinding.root)
 
-        mSearchAppAdapter = SearchAppAdapter(requireContext()) { packageName, appName ->
-            (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName)
+        mSearchAppAdapter = SearchAppAdapter(requireContext()) { packageName, appName, card ->
+            mKeyboardDismissal.hideThen { openEvaluations(packageName, appName, card) }
         }
         mBinding.recyclerView.adapter = mSearchAppAdapter
 
@@ -52,6 +55,19 @@ class SearchFragment : Fragment() {
         return mBinding.root
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        postponeTransitionUntilDrawn(view)
+    }
+
+    private fun openEvaluations(packageName: String, appName: String, card: View) {
+        if (!isAdded) {
+            return
+        }
+
+        (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName, card)
+    }
+
     private fun onTextChanged(editable: Editable?) {
         val text = editable?.trim().toString()
         mViewModel.searchApplication(text, this@SearchFragment::onNetworkError)
@@ -64,7 +80,7 @@ class SearchFragment : Fragment() {
     }
 
     private fun renderState(state: SearchUiState) {
-        mSearchAppAdapter.submitList(state.items) {
+        mEntranceAnimation.submit(mSearchAppAdapter, mBinding.recyclerView, state.items) {
             mBinding.recyclerView.scrollToPosition(0)
         }
         showResults(state.query.isNotEmpty() && state.items.isNotEmpty())
@@ -101,7 +117,9 @@ class SearchFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        showKeyboard()
+        if (mBinding.editTextSearch.text.isNullOrEmpty()) {
+            showKeyboard()
+        }
     }
 
     private fun onNetworkError() {

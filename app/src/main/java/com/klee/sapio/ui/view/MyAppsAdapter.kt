@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -22,7 +23,7 @@ import com.klee.sapio.ui.model.RatingGroup
 import com.klee.sapio.ui.model.ratingSubtitle
 
 class MyAppsAdapter(
-    private val onAppSelected: (packageName: String, appName: String) -> Unit,
+    private val onAppSelected: (packageName: String, appName: String, card: View) -> Unit,
     private val onEvaluate: (packageName: String, appName: String) -> Unit
 ) : ListAdapter<MyAppsListItem, RecyclerView.ViewHolder>(DiffCallback) {
 
@@ -133,9 +134,10 @@ class MyAppsAdapter(
             element.noRatingIcon.visibility = View.VISIBLE
         }
 
+        ViewCompat.setTransitionName(element.card, SharedCard.transitionName(item.installedApp.packageName))
         holder.itemView.setOnClickListener {
             if (item.evaluation != null) {
-                onAppSelected(item.installedApp.packageName, item.installedApp.name)
+                onAppSelected(item.installedApp.packageName, item.installedApp.name, element.card)
             } else {
                 onEvaluate(item.installedApp.packageName, item.installedApp.name)
             }

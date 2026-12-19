@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Build
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -18,7 +20,7 @@ import com.klee.sapio.ui.model.ratingSubtitle
 
 class SearchAppAdapter(
     private val mContext: Context,
-    private val onAppSelected: (packageName: String, appName: String) -> Unit
+    private val onAppSelected: (packageName: String, appName: String, card: View) -> Unit
 ) : ListAdapter<Evaluation, SearchAppAdapter.ViewHolder>(DiffCallback) {
 
     companion object {
@@ -68,8 +70,10 @@ class SearchAppAdapter(
                 .into(holder.binding.image)
         }
 
+        val card = holder.binding.card
+        ViewCompat.setTransitionName(card, SharedCard.transitionName(app.packageName, app.microg, app.secure))
         holder.itemView.setOnClickListener {
-            onAppSelected(app.packageName, app.name)
+            onAppSelected(app.packageName, app.name, card)
         }
     }
 

@@ -28,6 +28,7 @@ class FeedFragment : Fragment() {
 
     private lateinit var mBinding: FragmentMainBinding
     private lateinit var mFeedAppAdapter: FeedAppAdapter
+    private val mEntranceAnimation = ListEntranceAnimation()
     private lateinit var mLoadingFooterAdapter: FeedLoadingFooterAdapter
     private val mViewModel by activityViewModels<FeedViewModel>()
     private var fetchJob: Job? = null
@@ -51,14 +52,19 @@ class FeedFragment : Fragment() {
         return mBinding.root
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        postponeTransitionUntilDrawn(view)
+    }
+
     override fun onResume() {
         super.onResume()
         mViewModel.syncUnsafeConfiguration(mSettings.getUnsafeConfigurationLevel())
     }
 
     private fun setupAdapter() {
-        mFeedAppAdapter = FeedAppAdapter(requireContext(), mSettings) { packageName, appName ->
-            (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName)
+        mFeedAppAdapter = FeedAppAdapter(requireContext(), mSettings) { packageName, appName, card ->
+            (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName, card)
         }
         mLoadingFooterAdapter = FeedLoadingFooterAdapter()
         mBinding.recyclerView.adapter = ConcatAdapter(mFeedAppAdapter, mLoadingFooterAdapter)
@@ -81,7 +87,7 @@ class FeedFragment : Fragment() {
     private fun collectFeed() {
         fetchJob?.cancel()
         fetchJob = mViewModel.uiState.collectWhenStarted(viewLifecycleOwner) { state ->
-            mFeedAppAdapter.submitList(state.items) {
+            mEntranceAnimation.submit(mFeedAppAdapter, mBinding.recyclerView, state.items) {
                 if (!state.isLoading && !state.isLoadingMore) {
                     loadMoreIfNeeded()
                 }

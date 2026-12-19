@@ -6,6 +6,7 @@ import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -22,7 +23,7 @@ import com.klee.sapio.ui.model.ratingSubtitle
 class FeedAppAdapter(
     private val mContext: Context,
     private var mSettings: AppSettings,
-    private val onAppSelected: (packageName: String, appName: String) -> Unit
+    private val onAppSelected: (packageName: String, appName: String, card: View) -> Unit
 ) : ListAdapter<Evaluation, FeedAppAdapter.ViewHolder>(DiffCallback) {
 
     companion object {
@@ -80,8 +81,10 @@ class FeedAppAdapter(
                 .into(holder.binding.image)
         }
 
+        val card = holder.binding.card
+        ViewCompat.setTransitionName(card, SharedCard.transitionName(app.packageName, app.microg, app.secure))
         holder.itemView.setOnClickListener {
-            onAppSelected(app.packageName, app.name)
+            onAppSelected(app.packageName, app.name, card)
         }
     }
 
