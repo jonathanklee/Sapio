@@ -234,14 +234,21 @@ class MainActivity : AppCompatActivity() {
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
 
             v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = maxOf(bars.bottom, ime.bottom)
+                bottomMargin = bars.bottom
                 leftMargin = bars.left
                 rightMargin = bars.right
                 topMargin = bars.top
             }
+            mBinding.fragmentContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = contentHiddenByKeyboard(ime.bottom - bars.bottom)
+            }
 
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    private fun contentHiddenByKeyboard(keyboardHeight: Int): Int {
+        return maxOf(0, keyboardHeight - mBinding.bottomNavigation.height)
     }
 
     private fun requestNotificationPermissionIfNeeded() {
