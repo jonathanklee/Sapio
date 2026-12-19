@@ -15,7 +15,7 @@ import { openHistoryPanel } from './history-panel.js?v=20261006';
 import { setupI18n, t } from './i18n.js?v=20261006';
 
 const SITE_ORIGIN = 'https://checksap.io';
-const SITE_ICON = `${SITE_ORIGIN}/icon.png`;
+const SITE_ICON = `${SITE_ORIGIN}/preview-icon.png`;
 const PERMISSIVE_STORAGE_KEY = 'sapio:showPermissive';
 const MAX_DESCRIPTION_LENGTH = 300;
 const PERMISSIVE_SKELETON_MS = 400;

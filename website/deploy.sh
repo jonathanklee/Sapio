@@ -25,6 +25,7 @@ SOURCE_FILES="
     favicon-32x32.png
     apple-touch-icon.png
     icon.png
+    preview-icon.png
     og-image.png
     openapi.yaml
 "
