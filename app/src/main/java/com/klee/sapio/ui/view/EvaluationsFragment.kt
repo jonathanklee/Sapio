@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Density
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -63,6 +64,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -93,6 +95,7 @@ class EvaluationsFragment : Fragment() {
         private const val ARG_SHARE_IMMEDIATELY = "shareImmediately"
         private const val ARG_NOTIFICATION_ID = "notificationId"
         private const val BROKEN_FEATURE_TEXT_SIZE_SP = 10f
+        private const val LOADING_TRANSITION_TIMEOUT_MS = 500L
 
         fun newInstance(
             packageName: String,
@@ -130,6 +133,7 @@ class EvaluationsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         ViewCompat.setTransitionName(view, SharedCard.EVALUATIONS_SCREEN)
+        postponeEnterTransition(LOADING_TRANSITION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
 
         val packageName = arguments?.getString(ARG_PACKAGE_NAME).orEmpty()
         val appName = arguments?.getString(ARG_APP_NAME).orEmpty()
@@ -164,6 +168,7 @@ class EvaluationsFragment : Fragment() {
 
         onElementsLoaded {
             showCard()
+            startTransitionWhenDrawn()
         }
 
         observeEvaluations()
@@ -179,6 +184,12 @@ class EvaluationsFragment : Fragment() {
         mBinding.loadingIndicator.isRefreshing = false
         mBinding.card.visibility = View.VISIBLE
         mBinding.actionBar.visibility = View.VISIBLE
+    }
+
+    private fun startTransitionWhenDrawn() {
+        mBinding.root.doOnPreDraw {
+            startPostponedEnterTransition()
+        }
     }
 
     private fun onElementsLoaded(callback: () -> Unit) {
