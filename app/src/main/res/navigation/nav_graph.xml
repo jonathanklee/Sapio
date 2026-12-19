@@ -10,9 +10,17 @@
         android:label="WarningFragment" >
         <action
             android:id="@+id/action_warningFragment_to_chooseAppFragment"
+            app:enterAnim="@anim/step_enter_forward"
+            app:exitAnim="@anim/step_exit_forward"
+            app:popEnterAnim="@anim/step_enter_backward"
+            app:popExitAnim="@anim/step_exit_backward"
             app:destination="@id/chooseAppFragment" />
         <action
             android:id="@+id/action_warningFragment_to_evaluateFragment"
+            app:enterAnim="@anim/step_enter_forward"
+            app:exitAnim="@anim/step_exit_forward"
+            app:popEnterAnim="@anim/step_enter_backward"
+            app:popExitAnim="@anim/step_exit_backward"
             app:destination="@id/evaluateFragment" />
         <argument
             android:name="package"
@@ -31,9 +39,17 @@
         android:label="ChooseAppFragment" >
         <action
             android:id="@+id/action_chooseAppFragment_to_evaluateFragment"
+            app:enterAnim="@anim/step_enter_forward"
+            app:exitAnim="@anim/step_exit_forward"
+            app:popEnterAnim="@anim/step_enter_backward"
+            app:popExitAnim="@anim/step_exit_backward"
             app:destination="@id/evaluateFragment" />
         <action
             android:id="@+id/action_chooseAppFragment_to_warningFragment"
+            app:enterAnim="@anim/step_enter_backward"
+            app:exitAnim="@anim/step_exit_backward"
+            app:popEnterAnim="@anim/step_enter_forward"
+            app:popExitAnim="@anim/step_exit_forward"
             app:destination="@id/warningFragment" />
     </fragment>
     <fragment
@@ -42,9 +58,17 @@
         android:label="EvaluateFragment" >
         <action
             android:id="@+id/action_evaluateFragment_to_chooseAppFragment"
+            app:enterAnim="@anim/step_enter_backward"
+            app:exitAnim="@anim/step_exit_backward"
+            app:popEnterAnim="@anim/step_enter_forward"
+            app:popExitAnim="@anim/step_exit_forward"
             app:destination="@id/chooseAppFragment" />
         <action
             android:id="@+id/action_evaluateFragment_to_successFragment"
+            app:enterAnim="@anim/step_enter_forward"
+            app:exitAnim="@anim/step_exit_forward"
+            app:popEnterAnim="@anim/step_enter_backward"
+            app:popExitAnim="@anim/step_exit_backward"
             app:destination="@id/successFragment"
             app:popUpTo="@id/navigation"
             app:popUpToInclusive="false" />
