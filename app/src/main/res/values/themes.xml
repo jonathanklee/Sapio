@@ -1,6 +1,43 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.Sapio" parent="Theme.Material3.DayNight">
+        <item name="colorPrimary">@color/sapio_primary</item>
+        <item name="colorOnPrimary">@color/sapio_on_primary</item>
+        <item name="colorPrimaryContainer">@color/sapio_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/sapio_on_primary_container</item>
+        <item name="colorSecondary">@color/sapio_secondary</item>
+        <item name="colorOnSecondary">@color/sapio_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/sapio_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/sapio_on_secondary_container</item>
+        <item name="colorTertiary">@color/sapio_tertiary</item>
+        <item name="colorOnTertiary">@color/sapio_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/sapio_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/sapio_on_tertiary_container</item>
+        <item name="colorError">@color/sapio_error</item>
+        <item name="colorOnError">@color/sapio_on_error</item>
+        <item name="colorErrorContainer">@color/sapio_error_container</item>
+        <item name="colorOnErrorContainer">@color/sapio_on_error_container</item>
+        <item name="android:colorBackground">@color/sapio_background</item>
+        <item name="colorOnBackground">@color/sapio_on_background</item>
+        <item name="colorSurface">@color/sapio_surface</item>
+        <item name="colorOnSurface">@color/sapio_on_surface</item>
+        <item name="colorSurfaceVariant">@color/sapio_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/sapio_on_surface_variant</item>
+        <item name="colorSurfaceInverse">@color/sapio_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/sapio_on_surface_inverse</item>
+        <item name="colorPrimaryInverse">@color/sapio_primary_inverse</item>
+        <item name="colorOutline">@color/sapio_outline</item>
+        <item name="colorOutlineVariant">@color/sapio_outline_variant</item>
+        <item name="colorSurfaceBright">@color/sapio_surface_bright</item>
+        <item name="colorSurfaceDim">@color/sapio_surface_dim</item>
+        <item name="colorSurfaceContainerLowest">@color/sapio_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/sapio_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/sapio_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/sapio_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/sapio_surface_container_highest</item>
+    </style>
+
     <!-- Base application theme. -->
-    <style name="Theme.Sapio" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.Sapio" parent="Base.Theme.Sapio">
         <!-- Remove capitalized text in button -->
         <item name="textAllCaps">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -8,7 +45,7 @@
         <item name="android:windowTranslucentNavigation">true</item>
     </style>
 
-    <style name="Theme.Sapio.NoActionBar" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.Sapio.NoActionBar" parent="Base.Theme.Sapio">
         <!-- Remove capitalized text in button -->
         <item name="textAllCaps">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
