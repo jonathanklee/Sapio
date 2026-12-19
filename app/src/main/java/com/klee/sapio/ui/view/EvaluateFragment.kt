@@ -30,6 +30,7 @@ class EvaluateFragment : Fragment() {
 
     private val mViewModel by viewModels<EvaluateViewModel>()
     private lateinit var mBinding: FragmentEvaluateBinding
+    private lateinit var mBrokenFeaturesAnimator: RatingSectionAnimator
 
     @RequiresApi(Build.VERSION_CODES.M)
     override fun onCreateView(
@@ -38,6 +39,7 @@ class EvaluateFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         mBinding = FragmentEvaluateBinding.inflate(inflater, container, false)
+        mBrokenFeaturesAnimator = RatingSectionAnimator(mBinding.note, mBinding.brokenFeaturesSection)
 
         val packageName = arguments?.getString("package").orEmpty()
         val appName = arguments?.getString("name").orEmpty()
@@ -103,7 +105,7 @@ class EvaluateFragment : Fragment() {
 
     private fun updateBrokenFeaturesVisibility(checkedId: Int) {
         val isPartial = checkedId == R.id.orangeRadioButton
-        mBinding.brokenFeaturesSection.visibility = if (isPartial) View.VISIBLE else View.GONE
+        mBrokenFeaturesAnimator.show(isPartial)
         if (!isPartial) {
             mBinding.brokenFeaturesChips.clearCheck()
         }
