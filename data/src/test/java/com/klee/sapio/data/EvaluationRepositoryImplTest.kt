@@ -433,6 +433,15 @@ class EvaluationRepositoryImplTest {
         assertTrue(repository.fetchEvaluationHistory("com.test.app").isFailure)
     }
 
+    @Test
+    fun `cachedEvaluationHistory returns the saved evaluations`() = runTest {
+        evaluationDao.historyResult = listOf(evaluationEntity(name = "Saved"))
+
+        val history = repository.cachedEvaluationHistory("com.test.app")
+
+        assertEquals(listOf("Saved"), history.map { it.name })
+    }
+
     // endregion
 
     private fun dtoEvaluation(

@@ -47,9 +47,10 @@ class AppEvaluationsViewModel @Inject constructor(
 
         loadingJob = viewModelScope.launch(ioDispatcher) {
             val canEvaluate = canEvaluate(packageName)
-            val histories = fetchEvaluationHistoryUseCase(packageName)
-            _uiState.update {
-                it.applyHistories(histories.getOrNull(), histories.isFailure).copy(canEvaluate = canEvaluate)
+            fetchEvaluationHistoryUseCase(packageName).collect { histories ->
+                _uiState.update {
+                    it.applyHistories(histories.getOrNull(), histories.isFailure).copy(canEvaluate = canEvaluate)
+                }
             }
         }
     }
@@ -68,10 +69,18 @@ class AppEvaluationsViewModel @Inject constructor(
         bareAospUser = histories?.get(Environment(GmsType.BARE_AOSP, UserType.STANDARD)),
         bareAospRoot = permissiveOrNull(histories, GmsType.BARE_AOSP),
         iconUrl = latestIconUrl(histories),
-        pendingCount = pendingCount - PENDING_EVALUATIONS,
+        pendingCount = pendingCountOnceEvaluationsLoaded(),
         evaluationsLoaded = true,
         hasError = hasError
     )
+
+    private fun AppEvaluationsUiState.pendingCountOnceEvaluationsLoaded(): Int {
+        if (evaluationsLoaded) {
+            return pendingCount
+        }
+
+        return pendingCount - PENDING_EVALUATIONS
+    }
 
     private fun latestIconUrl(histories: Map<Environment, EvaluationHistory>?): String {
         return histories?.values

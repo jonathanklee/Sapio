@@ -18,6 +18,8 @@ import com.klee.sapio.domain.model.UploadEvaluation
 import com.klee.sapio.ui.viewmodel.AppEvaluationsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -185,6 +187,20 @@ class AppEvaluationsViewModelTest {
     }
 
     @Test
+    fun `listEvaluations replaces the saved evaluations with the server ones`() = runTest(dispatcher) {
+        val vm = buildViewModel(unsafeEnabled = false, cachedHistory = agedHistory())
+
+        vm.listEvaluations("pkg")
+        advanceUntilIdle()
+        vm.onIconDisplayed()
+
+        val state = vm.uiState.value
+        assertEquals("microg-secure", state.microgUser?.current?.name)
+        assertTrue(state.isFullyLoaded)
+        assertEquals(0, state.pendingCount)
+    }
+
+    @Test
     fun `listEvaluations allows evaluating an installed app`() = runTest(dispatcher) {
         val vm = buildViewModel(unsafeEnabled = false, installedPackage = "pkg")
 
@@ -223,6 +239,7 @@ class AppEvaluationsViewModelTest {
         returnNullEvals: Boolean = false,
         iconUrl: String? = "https://icon",
         history: Map<Environment, EvaluationHistory>? = null,
+        cachedHistory: Map<Environment, EvaluationHistory>? = null,
         installedPackage: String? = null,
         gmsType: Int = GmsType.MICROG
     ): AppEvaluationsViewModel {
@@ -235,6 +252,7 @@ class AppEvaluationsViewModelTest {
             override suspend fun fetchEvaluation(appPackageName: String, gmsType: Int, userType: Int): Result<Evaluation?> =
                 Result.success(null)
             override suspend fun fetchEvaluationHistory(packageName: String) = Result.success(emptyList<com.klee.sapio.domain.model.Evaluation>())
+            override suspend fun cachedEvaluationHistory(packageName: String) = emptyList<com.klee.sapio.domain.model.Evaluation>()
             override suspend fun uploadIcon(packageName: String): Result<List<Icon>> =
                 Result.success(emptyList())
             override suspend fun existingIcon(iconName: String): Result<List<Icon>> =
@@ -243,9 +261,18 @@ class AppEvaluationsViewModelTest {
         }
 
         val fetchHistoryUseCase = object : FetchEvaluationHistoryUseCase(mockRepository) {
-            override suspend fun invoke(packageName: String): Result<Map<Environment, EvaluationHistory>> {
-                if (returnNullEvals) return Result.success(emptyMap())
-                if (history != null) return Result.success(history)
+            override fun invoke(packageName: String): Flow<Result<Map<Environment, EvaluationHistory>>> {
+                val remote = Result.success(remoteHistory(packageName))
+                if (cachedHistory == null) {
+                    return flowOf(remote)
+                }
+
+                return flowOf(Result.success(cachedHistory), remote)
+            }
+
+            private fun remoteHistory(packageName: String): Map<Environment, EvaluationHistory> {
+                if (returnNullEvals) return emptyMap()
+                if (history != null) return history
 
                 val named = mapOf(
                     Environment(GmsType.MICROG, UserType.STANDARD) to "microg-secure",
@@ -254,11 +281,9 @@ class AppEvaluationsViewModelTest {
                     Environment(GmsType.BARE_AOSP, UserType.PERMISSIVE) to "bare-unsafe"
                 )
 
-                return Result.success(
-                    named.mapValues { (_, name) ->
-                        EvaluationHistory(listOf(eval(name, packageName, iconUrl, Date(1_000L))))
-                    }
-                )
+                return named.mapValues { (_, name) ->
+                    EvaluationHistory(listOf(eval(name, packageName, iconUrl, Date(1_000L))))
+                }
             }
         }
         val settingsObj = object : Settings(appContext) {

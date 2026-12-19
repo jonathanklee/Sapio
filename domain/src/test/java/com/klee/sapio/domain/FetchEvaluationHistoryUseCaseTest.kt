@@ -6,6 +6,8 @@ import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.Icon
 import com.klee.sapio.domain.model.UploadEvaluation
 import com.klee.sapio.domain.model.UserType
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -27,7 +29,7 @@ class FetchEvaluationHistoryUseCaseTest {
             )
         )
 
-        val histories = useCase("pkg").getOrThrow()
+        val histories = useCase("pkg").last().getOrThrow()
 
         assertEquals(3, histories.size)
         assertEquals(
@@ -51,7 +53,7 @@ class FetchEvaluationHistoryUseCaseTest {
             )
         )
 
-        val history = useCase("pkg").getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]
+        val history = useCase("pkg").last().getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]
 
         assertEquals("newer", history?.current?.name)
         assertTrue(history!!.hasTrend)
@@ -59,7 +61,7 @@ class FetchEvaluationHistoryUseCaseTest {
 
     @Test
     fun `no evaluation yields no environment`() = runTest {
-        val histories = FetchEvaluationHistoryUseCase(repository(emptyList()))("pkg").getOrThrow()
+        val histories = FetchEvaluationHistoryUseCase(repository(emptyList()))("pkg").last().getOrThrow()
 
         assertTrue(histories.isEmpty())
     }
@@ -71,10 +73,35 @@ class FetchEvaluationHistoryUseCaseTest {
                 Result.failure<List<Evaluation>>(IllegalStateException("offline"))
         }
 
-        val result = FetchEvaluationHistoryUseCase(repository)("pkg")
+        val result = FetchEvaluationHistoryUseCase(repository)("pkg").last()
 
         assertTrue(result.isFailure)
         assertNull(result.getOrNull())
+    }
+
+    @Test
+    fun `saved evaluations are shown before the server ones`() = runTest {
+        val repository = object : NoopRepository() {
+            override suspend fun cachedEvaluationHistory(packageName: String) =
+                listOf(evaluation("saved", GmsType.MICROG, UserType.STANDARD, Date(1_000L)))
+
+            override suspend fun fetchEvaluationHistory(packageName: String) =
+                Result.success(listOf(evaluation("fresh", GmsType.MICROG, UserType.STANDARD, Date(2_000L))))
+        }
+
+        val names = FetchEvaluationHistoryUseCase(repository)("pkg").toList()
+            .map { it.getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]?.current?.name }
+
+        assertEquals(listOf("saved", "fresh"), names)
+    }
+
+    @Test
+    fun `without saved evaluations only the server ones are shown`() = runTest {
+        val results = FetchEvaluationHistoryUseCase(
+            repository(listOf(evaluation("fresh", GmsType.MICROG, UserType.STANDARD, Date(1_000L))))
+        )("pkg").toList()
+
+        assertEquals(1, results.size)
     }
 
     private fun repository(evaluations: List<Evaluation>) = object : NoopRepository() {
@@ -102,6 +129,7 @@ class FetchEvaluationHistoryUseCaseTest {
         override suspend fun fetchEvaluation(appPackageName: String, gmsType: Int, userType: Int) =
             Result.success(null)
         override suspend fun fetchEvaluationHistory(packageName: String) = Result.success(emptyList<Evaluation>())
+        override suspend fun cachedEvaluationHistory(packageName: String) = emptyList<Evaluation>()
         override suspend fun uploadIcon(packageName: String) = Result.success(emptyList<Icon>())
         override suspend fun existingIcon(iconName: String) = Result.success(emptyList<Icon>())
         override suspend fun deleteIcon(id: Int) = Result.success(Unit)

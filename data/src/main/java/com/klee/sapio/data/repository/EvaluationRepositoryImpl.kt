@@ -93,13 +93,17 @@ class EvaluationRepositoryImpl @Inject constructor(
             return Result.success(evaluations.enrichWithIcons())
         }
 
-        val cached = evaluationDao.getEvaluationHistory(packageName)
-            .map { it.toDomain() }
+        val cached = cachedEvaluationHistory(packageName)
         return if (cached.isNotEmpty()) {
             Result.success(cached)
         } else {
             Result.failure(remote.exceptionOrNull() ?: IllegalStateException("Failed to load evaluation history"))
         }
+    }
+
+    override suspend fun cachedEvaluationHistory(packageName: String): List<DomainEvaluation> {
+        return evaluationDao.getEvaluationHistory(packageName)
+            .map { it.toDomain() }
     }
 
     override suspend fun uploadIcon(packageName: String): Result<List<DomainIcon>> {

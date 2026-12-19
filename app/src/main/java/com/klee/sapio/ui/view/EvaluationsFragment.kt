@@ -85,7 +85,7 @@ class EvaluationsFragment : Fragment() {
     private lateinit var shareLauncher: ActivityResultLauncher<Intent>
 
     private var shareImage: Uri? = null
-    private var iconReady = false
+    private var renderedIconUrl: String? = null
     private lateinit var mLoadingIndicator: DelayedRefreshIndicator
     private var mSlowLoadingJob: Job? = null
 
@@ -219,11 +219,20 @@ class EvaluationsFragment : Fragment() {
                 renderEvaluations(state)
             }
 
-            if (state.iconUrl != null && !iconReady) {
-                iconReady = true
-                renderIcon(state.iconUrl, needsCount = !state.isFullyLoaded)
+            val iconUrl = state.iconUrl
+            if (iconUrl != null && isNewIcon(iconUrl)) {
+                renderedIconUrl = iconUrl
+                renderIcon(iconUrl, needsCount = !state.isFullyLoaded)
             }
         }
+    }
+
+    private fun isNewIcon(iconUrl: String): Boolean {
+        if (iconUrl == renderedIconUrl) {
+            return false
+        }
+
+        return renderedIconUrl == null || iconUrl.isNotEmpty()
     }
 
     private fun renderEvaluations(state: AppEvaluationsUiState) {
@@ -740,7 +749,7 @@ class EvaluationsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        iconReady = false
+        renderedIconUrl = null
         shareImage?.let {
             requireContext().contentResolver.delete(it, null, null)
             shareImage = null

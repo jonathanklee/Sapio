@@ -416,6 +416,7 @@ class MyAppsViewModelTest {
         override suspend fun fetchEvaluation(appPackageName: String, gmsType: Int, userType: Int) =
             Result.success(null)
         override suspend fun fetchEvaluationHistory(packageName: String) = Result.success(emptyList<Evaluation>())
+        override suspend fun cachedEvaluationHistory(packageName: String) = emptyList<Evaluation>()
         override suspend fun uploadIcon(packageName: String) = Result.success(emptyList<Icon>())
         override suspend fun existingIcon(iconName: String) = Result.success(emptyList<Icon>())
         override suspend fun deleteIcon(id: Int) = Result.success(Unit)

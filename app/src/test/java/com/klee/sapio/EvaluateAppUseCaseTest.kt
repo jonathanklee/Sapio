@@ -92,6 +92,7 @@ class EvaluateAppUseCaseTest {
         override suspend fun fetchEvaluation(appPackageName: String, gmsType: Int, userType: Int): Result<Evaluation?> =
             Result.success(null)
         override suspend fun fetchEvaluationHistory(packageName: String) = Result.success(emptyList<com.klee.sapio.domain.model.Evaluation>())
+        override suspend fun cachedEvaluationHistory(packageName: String) = emptyList<com.klee.sapio.domain.model.Evaluation>()
         override suspend fun uploadIcon(packageName: String): Result<List<Icon>> =
             uploadIconResult
         override suspend fun existingIcon(iconName: String): Result<List<Icon>> =
