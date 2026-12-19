@@ -20,7 +20,7 @@ class DelayedRefreshIndicator(private val layout: SwipeRefreshLayout) {
         }
     }
 
-    private fun showNow() {
+    fun showNow() {
         cancelPending()
         if (!layout.isRefreshing) {
             reveal()

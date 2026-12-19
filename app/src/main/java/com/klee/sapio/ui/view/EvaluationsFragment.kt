@@ -37,6 +37,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.withStarted
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
@@ -60,11 +61,12 @@ import com.klee.sapio.ui.model.relativeDate
 import com.klee.sapio.ui.state.AppEvaluationsUiState
 import com.klee.sapio.ui.viewmodel.AppEvaluationsViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -85,6 +87,7 @@ class EvaluationsFragment : Fragment() {
     private var shareImage: Uri? = null
     private var iconReady = false
     private lateinit var mLoadingIndicator: DelayedRefreshIndicator
+    private var mSlowLoadingJob: Job? = null
 
     companion object {
         const val TAG = "EvaluationsFragment"
@@ -134,7 +137,7 @@ class EvaluationsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         ViewCompat.setTransitionName(view, SharedCard.EVALUATIONS_SCREEN)
-        postponeEnterTransition(LOADING_TRANSITION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        postponeEnterTransition()
 
         val packageName = arguments?.getString(ARG_PACKAGE_NAME).orEmpty()
         val appName = arguments?.getString(ARG_APP_NAME).orEmpty()
@@ -156,6 +159,7 @@ class EvaluationsFragment : Fragment() {
         mBinding.loadingIndicator.useThemeColors()
         mLoadingIndicator = DelayedRefreshIndicator(mBinding.loadingIndicator)
         hideCard()
+        showPageWhenLoadingIsSlow()
 
         if (shareImmediately) {
             if (notificationId != -1) {
@@ -169,6 +173,7 @@ class EvaluationsFragment : Fragment() {
         }
 
         onElementsLoaded {
+            mSlowLoadingJob?.cancel()
             showCard()
             startTransitionWhenDrawn()
         }
@@ -179,7 +184,14 @@ class EvaluationsFragment : Fragment() {
     private fun hideCard() {
         mBinding.card.visibility = View.INVISIBLE
         mBinding.actionBar.visibility = View.INVISIBLE
-        mLoadingIndicator.render(isLoading = true, isRefreshing = false)
+    }
+
+    private fun showPageWhenLoadingIsSlow() {
+        mSlowLoadingJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(LOADING_TRANSITION_TIMEOUT_MS)
+            startPostponedEnterTransition()
+            viewLifecycleOwner.withResumed { mLoadingIndicator.showNow() }
+        }
     }
 
     private fun showCard() {
