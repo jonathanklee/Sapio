@@ -4,7 +4,8 @@
     android:layout_height="wrap_content"
     android:padding="16dp">
 
-    <ProgressBar
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        style="@style/Widget.Sapio.LoadingIndicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center" />

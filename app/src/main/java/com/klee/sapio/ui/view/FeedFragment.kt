@@ -43,6 +43,7 @@ class FeedFragment : Fragment() {
         setupAdapter()
         collectFeed()
 
+        mBinding.refreshView.useThemeColors()
         mBinding.refreshView.setOnRefreshListener {
             mViewModel.refresh()
         }
@@ -94,8 +95,7 @@ class FeedFragment : Fragment() {
             }
             showLoadingFooter(state.isLoadingMore)
             val isInitialLoad = state.isLoading && state.items.isEmpty()
-            mBinding.progressBar.visibility = if (isInitialLoad) View.VISIBLE else View.GONE
-            mBinding.refreshView.isRefreshing = state.isRefreshing
+            mBinding.refreshView.isRefreshing = isInitialLoad || state.isRefreshing
         }
     }
 

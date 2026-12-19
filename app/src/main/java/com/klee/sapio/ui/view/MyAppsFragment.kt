@@ -38,6 +38,7 @@ class MyAppsFragment : Fragment() {
         )
         mBinding.recyclerView.adapter = mAdapter
 
+        mBinding.swipeRefreshLayout.useThemeColors()
         mBinding.swipeRefreshLayout.setOnRefreshListener {
             mViewModel.loadApps(forceRefresh = true)
         }
@@ -61,14 +62,12 @@ class MyAppsFragment : Fragment() {
         mViewModel.uiState.collectWhenStarted(viewLifecycleOwner) { state ->
             if (state.isLoading) {
                 mAdapter.submitList(emptyList())
-                mBinding.progressBar.visibility = View.VISIBLE
             } else {
                 mEntranceAnimation.submit(mAdapter, mBinding.recyclerView, state.items.toMyAppsListItems())
-                mBinding.progressBar.visibility = View.GONE
             }
             mBinding.recyclerView.visibility =
                 if (state.isLoading) View.GONE else View.VISIBLE
-            mBinding.swipeRefreshLayout.isRefreshing = state.isRefreshing
+            mBinding.swipeRefreshLayout.isRefreshing = state.isLoading || state.isRefreshing
         }
     }
 }

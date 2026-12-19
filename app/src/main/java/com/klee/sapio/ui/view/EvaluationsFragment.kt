@@ -147,6 +147,8 @@ class EvaluationsFragment : Fragment() {
             (requireActivity() as MainActivity).navigateToEvaluate(packageName, appName)
         }
 
+        mBinding.loadingIndicator.isEnabled = false
+        mBinding.loadingIndicator.useThemeColors()
         hideCard()
 
         if (shareImmediately) {
@@ -170,11 +172,11 @@ class EvaluationsFragment : Fragment() {
     private fun hideCard() {
         mBinding.card.visibility = View.INVISIBLE
         mBinding.actionBar.visibility = View.INVISIBLE
-        mBinding.progressBar.visibility = View.VISIBLE
+        mBinding.loadingIndicator.isRefreshing = true
     }
 
     private fun showCard() {
-        mBinding.progressBar.visibility = View.GONE
+        mBinding.loadingIndicator.isRefreshing = false
         mBinding.card.visibility = View.VISIBLE
         mBinding.actionBar.visibility = View.VISIBLE
     }
