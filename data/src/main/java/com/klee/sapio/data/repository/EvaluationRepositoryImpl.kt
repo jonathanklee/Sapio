@@ -39,9 +39,7 @@ class EvaluationRepositoryImpl @Inject constructor(
         val remote = retrofitService.listLatestEvaluations(pageNumber)
         if (remote.isSuccess) {
             val evaluations = remote.getOrThrow()
-            val now = System.currentTimeMillis()
-            evaluationDao.upsertAll(evaluations.map { it.toEntity(now) })
-            return Result.success(evaluations.enrichWithIcons())
+            return Result.success(evaluations.cacheWithIcons())
         }
 
         val cached = evaluationDao.listLatestEvaluations(PAGE_SIZE, offset)
@@ -57,9 +55,7 @@ class EvaluationRepositoryImpl @Inject constructor(
         val remote = retrofitService.searchEvaluation(pattern)
         if (remote.isSuccess) {
             val evaluations = remote.getOrThrow()
-            val now = System.currentTimeMillis()
-            evaluationDao.upsertAll(evaluations.map { it.toEntity(now) })
-            return Result.success(evaluations.enrichWithIcons())
+            return Result.success(evaluations.cacheWithIcons())
         }
 
         val cached = evaluationDao.searchEvaluations("%$pattern%")
@@ -88,9 +84,7 @@ class EvaluationRepositoryImpl @Inject constructor(
         val remote = retrofitService.existingEvaluations(packageName)
         if (remote.isSuccess) {
             val evaluations = remote.getOrThrow().map { it.attributes }
-            val now = System.currentTimeMillis()
-            evaluationDao.upsertAll(evaluations.map { it.toEntity(now) })
-            return Result.success(evaluations.enrichWithIcons())
+            return Result.success(evaluations.cacheWithIcons())
         }
 
         val cached = cachedEvaluationHistory(packageName)
@@ -160,7 +154,7 @@ class EvaluationRepositoryImpl @Inject constructor(
             val evaluation = remote.getOrNull()
             if (evaluation != null) {
                 val now = System.currentTimeMillis()
-                evaluationDao.upsertAll(listOf(evaluation.toEntity(now)))
+                evaluationDao.upsertAll(listOf(evaluation.toEntity(now, evaluation.embeddedIconUrl())))
             }
             return Result.success(evaluation?.toDomain())
         }
@@ -172,6 +166,13 @@ class EvaluationRepositoryImpl @Inject constructor(
         } else {
             Result.failure(remote.exceptionOrNull() ?: IllegalStateException("Failed to load evaluation"))
         }
+    }
+
+    private suspend fun List<DtoEvaluation>.cacheWithIcons(): List<DomainEvaluation> {
+        val evaluations = enrichWithIcons()
+        val now = System.currentTimeMillis()
+        evaluationDao.upsertAll(zip(evaluations) { dto, domain -> dto.toEntity(now, domain.iconUrl) })
+        return evaluations
     }
 
     private suspend fun List<DtoEvaluation>.enrichWithIcons(): List<DomainEvaluation> =
@@ -203,7 +204,7 @@ abstract class EvaluationRepositoryModule {
 private fun DtoEvaluation.toDomain(): DomainEvaluation = DomainEvaluation(
     name = name,
     packageName = packageName,
-    iconUrl = icon?.data?.attributes?.url.toAbsoluteUrl(),
+    iconUrl = embeddedIconUrl().toAbsoluteUrl(),
     rating = rating,
     microg = microg,
     secure = secure,
@@ -215,10 +216,12 @@ private fun DtoEvaluation.toDomain(): DomainEvaluation = DomainEvaluation(
     operatingSystem = operatingSystemOf(os, androidVersion)
 )
 
-private fun DtoEvaluation.toEntity(cachedAt: Long): EvaluationEntity = EvaluationEntity(
+private fun DtoEvaluation.embeddedIconUrl(): String? = icon?.data?.attributes?.url
+
+private fun DtoEvaluation.toEntity(cachedAt: Long, iconUrl: String?): EvaluationEntity = EvaluationEntity(
     name = name,
     packageName = packageName,
-    iconUrl = icon?.data?.attributes?.url,
+    iconUrl = iconUrl,
     rating = rating,
     microg = microg,
     secure = secure,

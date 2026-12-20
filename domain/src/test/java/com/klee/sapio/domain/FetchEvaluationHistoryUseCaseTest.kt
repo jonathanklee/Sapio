@@ -2,10 +2,12 @@ package com.klee.sapio.domain
 
 import com.klee.sapio.domain.model.Environment
 import com.klee.sapio.domain.model.Evaluation
+import com.klee.sapio.domain.model.EvaluationHistoryUpdate
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.Icon
 import com.klee.sapio.domain.model.UploadEvaluation
 import com.klee.sapio.domain.model.UserType
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -29,7 +31,7 @@ class FetchEvaluationHistoryUseCaseTest {
             )
         )
 
-        val histories = useCase("pkg").last().getOrThrow()
+        val histories = useCase("pkg").fetched().getOrThrow()
 
         assertEquals(3, histories.size)
         assertEquals(
@@ -53,7 +55,7 @@ class FetchEvaluationHistoryUseCaseTest {
             )
         )
 
-        val history = useCase("pkg").last().getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]
+        val history = useCase("pkg").fetched().getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]
 
         assertEquals("newer", history?.current?.name)
         assertTrue(history!!.hasTrend)
@@ -61,7 +63,7 @@ class FetchEvaluationHistoryUseCaseTest {
 
     @Test
     fun `no evaluation yields no environment`() = runTest {
-        val histories = FetchEvaluationHistoryUseCase(repository(emptyList()))("pkg").last().getOrThrow()
+        val histories = FetchEvaluationHistoryUseCase(repository(emptyList()))("pkg").fetched().getOrThrow()
 
         assertTrue(histories.isEmpty())
     }
@@ -73,7 +75,7 @@ class FetchEvaluationHistoryUseCaseTest {
                 Result.failure<List<Evaluation>>(IllegalStateException("offline"))
         }
 
-        val result = FetchEvaluationHistoryUseCase(repository)("pkg").last()
+        val result = FetchEvaluationHistoryUseCase(repository)("pkg").fetched()
 
         assertTrue(result.isFailure)
         assertNull(result.getOrNull())
@@ -89,10 +91,15 @@ class FetchEvaluationHistoryUseCaseTest {
                 Result.success(listOf(evaluation("fresh", GmsType.MICROG, UserType.STANDARD, Date(2_000L))))
         }
 
-        val names = FetchEvaluationHistoryUseCase(repository)("pkg").toList()
-            .map { it.getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]?.current?.name }
+        val updates = FetchEvaluationHistoryUseCase(repository)("pkg").toList()
+        val saved = updates.first() as EvaluationHistoryUpdate.Saved
+        val fetched = updates.last() as EvaluationHistoryUpdate.Fetched
 
-        assertEquals(listOf("saved", "fresh"), names)
+        assertEquals("saved", saved.histories[Environment(GmsType.MICROG, UserType.STANDARD)]?.current?.name)
+        assertEquals(
+            "fresh",
+            fetched.histories.getOrThrow()[Environment(GmsType.MICROG, UserType.STANDARD)]?.current?.name
+        )
     }
 
     @Test
@@ -102,7 +109,11 @@ class FetchEvaluationHistoryUseCaseTest {
         )("pkg").toList()
 
         assertEquals(1, results.size)
+        assertTrue(results.single() is EvaluationHistoryUpdate.Fetched)
     }
+
+    private suspend fun Flow<EvaluationHistoryUpdate>.fetched() =
+        (last() as EvaluationHistoryUpdate.Fetched).histories
 
     private fun repository(evaluations: List<Evaluation>) = object : NoopRepository() {
         override suspend fun fetchEvaluationHistory(packageName: String) = Result.success(evaluations)

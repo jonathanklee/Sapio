@@ -9,6 +9,7 @@ data class AppEvaluationsUiState(
     val bareAospRoot: EvaluationHistory? = null,
     val iconUrl: String? = null,
     val pendingCount: Int = 0,
+    val hasSavedEvaluations: Boolean = false,
     val evaluationsLoaded: Boolean = false,
     val hasError: Boolean = false,
     val canEvaluate: Boolean = false

@@ -416,6 +416,20 @@ class EvaluationRepositoryImplTest {
     }
 
     @Test
+    fun `fetchEvaluationHistory saves the fallback icon with the evaluations`() = runTest {
+        service.existingEvaluationsResult = Result.success(
+            listOf(StrapiElement(1, dtoEvaluation(iconUrl = null)))
+        )
+        service.existingIconResult = Result.success(
+            listOf(iconAnswer(url = "http://fallback.png"))
+        )
+
+        repository.fetchEvaluationHistory("com.test.app")
+
+        assertTrue(evaluationDao.upsertedItems.single().iconUrl!!.endsWith("http://fallback.png"))
+    }
+
+    @Test
     fun `fetchEvaluationHistory returns the cache when the remote call fails`() = runTest {
         service.existingEvaluationsResult = Result.failure(IllegalStateException("offline"))
         evaluationDao.historyResult = listOf(evaluationEntity(name = "Cached"))

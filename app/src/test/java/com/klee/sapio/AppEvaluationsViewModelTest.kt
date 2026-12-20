@@ -12,6 +12,7 @@ import com.klee.sapio.domain.FetchEvaluationHistoryUseCase
 import com.klee.sapio.domain.model.Environment
 import com.klee.sapio.domain.model.Evaluation
 import com.klee.sapio.domain.model.EvaluationHistory
+import com.klee.sapio.domain.model.EvaluationHistoryUpdate
 import com.klee.sapio.domain.model.Icon
 import com.klee.sapio.domain.model.InstalledApplication
 import com.klee.sapio.domain.model.UploadEvaluation
@@ -201,6 +202,21 @@ class AppEvaluationsViewModelTest {
     }
 
     @Test
+    fun `listEvaluations keeps loading while only the saved evaluations are known`() = runTest(dispatcher) {
+        val vm = buildViewModel(unsafeEnabled = false, cachedHistory = agedHistory(), fetchedNever = true)
+
+        vm.listEvaluations("pkg")
+        advanceUntilIdle()
+        vm.onIconDisplayed()
+
+        val state = vm.uiState.value
+        assertEquals("latest", state.microgUser?.current?.name)
+        assertTrue(state.hasSavedEvaluations)
+        assertFalse(state.evaluationsLoaded)
+        assertFalse(state.isFullyLoaded)
+    }
+
+    @Test
     fun `listEvaluations allows evaluating an installed app`() = runTest(dispatcher) {
         val vm = buildViewModel(unsafeEnabled = false, installedPackage = "pkg")
 
@@ -240,6 +256,7 @@ class AppEvaluationsViewModelTest {
         iconUrl: String? = "https://icon",
         history: Map<Environment, EvaluationHistory>? = null,
         cachedHistory: Map<Environment, EvaluationHistory>? = null,
+        fetchedNever: Boolean = false,
         installedPackage: String? = null,
         gmsType: Int = GmsType.MICROG
     ): AppEvaluationsViewModel {
@@ -261,13 +278,17 @@ class AppEvaluationsViewModelTest {
         }
 
         val fetchHistoryUseCase = object : FetchEvaluationHistoryUseCase(mockRepository) {
-            override fun invoke(packageName: String): Flow<Result<Map<Environment, EvaluationHistory>>> {
-                val remote = Result.success(remoteHistory(packageName))
+            override fun invoke(packageName: String): Flow<EvaluationHistoryUpdate> {
+                val fetched = EvaluationHistoryUpdate.Fetched(Result.success(remoteHistory(packageName)))
                 if (cachedHistory == null) {
-                    return flowOf(remote)
+                    return flowOf(fetched)
                 }
 
-                return flowOf(Result.success(cachedHistory), remote)
+                if (fetchedNever) {
+                    return flowOf(EvaluationHistoryUpdate.Saved(cachedHistory))
+                }
+
+                return flowOf(EvaluationHistoryUpdate.Saved(cachedHistory), fetched)
             }
 
             private fun remoteHistory(packageName: String): Map<Environment, EvaluationHistory> {

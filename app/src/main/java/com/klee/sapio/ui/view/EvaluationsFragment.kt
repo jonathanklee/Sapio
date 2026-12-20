@@ -85,7 +85,7 @@ class EvaluationsFragment : Fragment() {
     private lateinit var shareLauncher: ActivityResultLauncher<Intent>
 
     private var shareImage: Uri? = null
-    private var renderedIconUrl: String? = null
+    private var iconReady = false
     private lateinit var mLoadingIndicator: DelayedRefreshIndicator
     private var mSlowLoadingJob: Job? = null
 
@@ -190,8 +190,24 @@ class EvaluationsFragment : Fragment() {
         mSlowLoadingJob = viewLifecycleOwner.lifecycleScope.launch {
             delay(LOADING_TRANSITION_TIMEOUT_MS)
             startPostponedEnterTransition()
-            viewLifecycleOwner.withResumed { mLoadingIndicator.showNow() }
+            viewLifecycleOwner.withResumed { showSavedEvaluationsOrLoadingIndicator() }
         }
+    }
+
+    private fun showSavedEvaluationsOrLoadingIndicator() {
+        val state = mViewModel.uiState.value
+        if (state.hasSavedEvaluations && !state.isFullyLoaded) {
+            showSavedEvaluations(state)
+            return
+        }
+
+        mLoadingIndicator.showNow()
+    }
+
+    private fun showSavedEvaluations(state: AppEvaluationsUiState) {
+        renderEvaluations(state)
+        renderIcon(state.iconUrl.orEmpty(), needsCount = false)
+        showCard()
     }
 
     private fun showCard() {
@@ -219,20 +235,11 @@ class EvaluationsFragment : Fragment() {
                 renderEvaluations(state)
             }
 
-            val iconUrl = state.iconUrl
-            if (iconUrl != null && isNewIcon(iconUrl)) {
-                renderedIconUrl = iconUrl
-                renderIcon(iconUrl, needsCount = !state.isFullyLoaded)
+            if (state.evaluationsLoaded && !iconReady) {
+                iconReady = true
+                renderIcon(state.iconUrl.orEmpty(), needsCount = !state.isFullyLoaded)
             }
         }
-    }
-
-    private fun isNewIcon(iconUrl: String): Boolean {
-        if (iconUrl == renderedIconUrl) {
-            return false
-        }
-
-        return renderedIconUrl == null || iconUrl.isNotEmpty()
     }
 
     private fun renderEvaluations(state: AppEvaluationsUiState) {
@@ -749,7 +756,7 @@ class EvaluationsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        renderedIconUrl = null
+        iconReady = false
         shareImage?.let {
             requireContext().contentResolver.delete(it, null, null)
             shareImage = null

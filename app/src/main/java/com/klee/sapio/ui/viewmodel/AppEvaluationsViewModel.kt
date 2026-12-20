@@ -8,6 +8,7 @@ import com.klee.sapio.domain.FetchEvaluationHistoryUseCase
 import com.klee.sapio.domain.InstalledApplicationsDataSource
 import com.klee.sapio.domain.model.Environment
 import com.klee.sapio.domain.model.EvaluationHistory
+import com.klee.sapio.domain.model.EvaluationHistoryUpdate
 import com.klee.sapio.domain.model.GmsType
 import com.klee.sapio.domain.model.UserType
 import com.klee.sapio.ui.state.AppEvaluationsUiState
@@ -47,10 +48,8 @@ class AppEvaluationsViewModel @Inject constructor(
 
         loadingJob = viewModelScope.launch(ioDispatcher) {
             val canEvaluate = canEvaluate(packageName)
-            fetchEvaluationHistoryUseCase(packageName).collect { histories ->
-                _uiState.update {
-                    it.applyHistories(histories.getOrNull(), histories.isFailure).copy(canEvaluate = canEvaluate)
-                }
+            fetchEvaluationHistoryUseCase(packageName).collect { update ->
+                _uiState.update { it.apply(update).copy(canEvaluate = canEvaluate) }
             }
         }
     }
@@ -60,27 +59,32 @@ class AppEvaluationsViewModel @Inject constructor(
             installedApplicationsDataSource.getInstalledApplication(packageName) != null
     }
 
-    private fun AppEvaluationsUiState.applyHistories(
-        histories: Map<Environment, EvaluationHistory>?,
-        hasError: Boolean
-    ) = copy(
+    private fun AppEvaluationsUiState.apply(update: EvaluationHistoryUpdate): AppEvaluationsUiState {
+        return when (update) {
+            is EvaluationHistoryUpdate.Saved -> applySavedHistories(update.histories)
+            is EvaluationHistoryUpdate.Fetched -> applyFetchedHistories(update.histories)
+        }
+    }
+
+    private fun AppEvaluationsUiState.applySavedHistories(
+        histories: Map<Environment, EvaluationHistory>
+    ) = withHistories(histories).copy(hasSavedEvaluations = true)
+
+    private fun AppEvaluationsUiState.applyFetchedHistories(
+        histories: Result<Map<Environment, EvaluationHistory>>
+    ) = withHistories(histories.getOrNull()).copy(
+        pendingCount = pendingCount - PENDING_EVALUATIONS,
+        evaluationsLoaded = true,
+        hasError = histories.isFailure
+    )
+
+    private fun AppEvaluationsUiState.withHistories(histories: Map<Environment, EvaluationHistory>?) = copy(
         microgUser = histories?.get(Environment(GmsType.MICROG, UserType.STANDARD)),
         microgRoot = permissiveOrNull(histories, GmsType.MICROG),
         bareAospUser = histories?.get(Environment(GmsType.BARE_AOSP, UserType.STANDARD)),
         bareAospRoot = permissiveOrNull(histories, GmsType.BARE_AOSP),
-        iconUrl = latestIconUrl(histories),
-        pendingCount = pendingCountOnceEvaluationsLoaded(),
-        evaluationsLoaded = true,
-        hasError = hasError
+        iconUrl = latestIconUrl(histories)
     )
-
-    private fun AppEvaluationsUiState.pendingCountOnceEvaluationsLoaded(): Int {
-        if (evaluationsLoaded) {
-            return pendingCount
-        }
-
-        return pendingCount - PENDING_EVALUATIONS
-    }
 
     private fun latestIconUrl(histories: Map<Environment, EvaluationHistory>?): String {
         return histories?.values
