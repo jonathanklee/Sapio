@@ -69,8 +69,22 @@ class FeedFragment : Fragment() {
         mFeedAppAdapter = FeedAppAdapter(requireContext(), mSettings) { packageName, appName, card ->
             (requireActivity() as MainActivity).navigateToEvaluations(packageName, appName, card)
         }
+        mFeedAppAdapter.registerAdapterDataObserver(scrollToTopOnNewEvaluations())
         mLoadingFooterAdapter = FeedLoadingFooterAdapter()
         mBinding.recyclerView.adapter = ConcatAdapter(mFeedAppAdapter, mLoadingFooterAdapter)
+    }
+
+    private fun scrollToTopOnNewEvaluations() = object : RecyclerView.AdapterDataObserver() {
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            if (positionStart == 0 && isAtTop()) {
+                mBinding.recyclerView.scrollToPosition(0)
+            }
+        }
+    }
+
+    private fun isAtTop(): Boolean {
+        val layoutManager = mBinding.recyclerView.layoutManager as? LinearLayoutManager ?: return false
+        return layoutManager.findFirstCompletelyVisibleItemPosition() == 0
     }
 
     private fun setupScrollListener() {
