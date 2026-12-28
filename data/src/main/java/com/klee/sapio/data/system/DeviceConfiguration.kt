@@ -19,7 +19,9 @@ open class DeviceConfiguration @Inject constructor(
     @ApplicationContext private val mContext: Context,
     private val attestationClient: HardwareAttestationClient = HardwareAttestationClient(),
     private val rootDetector: RootDetector = RootDetector(mContext),
-    private val verifiedBootStateProperty: VerifiedBootStateProperty = VerifiedBootStateProperty()
+    systemProperties: SystemPropertyReader = SystemPropertyReader(),
+    private val verifiedBootStateProperty: VerifiedBootStateProperty = VerifiedBootStateProperty(systemProperties),
+    private val insecureBuildDetector: InsecureBuildDetector = InsecureBuildDetector(systemProperties)
 ) : DeviceInfo {
     companion object {
         const val GMS_SERVICES_PACKAGE_NAME = "com.google.android.gms"
@@ -66,11 +68,15 @@ open class DeviceConfiguration @Inject constructor(
     private val cachedUserType: Int by lazy { computeUserType() }
 
     private fun computeUserType(): Int {
-        return if (isBootloaderLocked() && !rootDetector.isRooted()) {
+        return if (isLockedDown()) {
             UserType.STANDARD
         } else {
             UserType.PERMISSIVE
         }
+    }
+
+    private fun isLockedDown(): Boolean {
+        return isBootloaderLocked() && !rootDetector.isRooted() && !insecureBuildDetector.isInsecureBuild()
     }
 
     private fun isBootloaderLocked(): Boolean {

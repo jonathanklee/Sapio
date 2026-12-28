@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.klee.sapio.data.attestation.HardwareAttestationClient
 import com.klee.sapio.data.system.DeviceConfiguration
+import com.klee.sapio.data.system.InsecureBuildDetector
 import com.klee.sapio.data.system.RootDetector
 import com.klee.sapio.data.system.VerifiedBootStateProperty
 import com.klee.sapio.domain.model.GmsType
@@ -160,6 +161,13 @@ class DeviceConfigurationTest {
     }
 
     @Test
+    fun test_isPermissive_withLockedBootloaderNoRootAndInsecureBuild() {
+        val userType = userTypeFor(VerifiedBootState.GREEN, rooted = false, insecureBuild = true)
+
+        Assert.assertEquals(UserType.PERMISSIVE, userType)
+    }
+
+    @Test
     fun test_isPermissive_withUnknownBootloaderStateAndNoRoot() {
         Assert.assertEquals(UserType.PERMISSIVE, userTypeFor(VerifiedBootState.UNKNOWN, rooted = false))
     }
@@ -188,7 +196,8 @@ class DeviceConfigurationTest {
     private fun userTypeFor(
         bootState: VerifiedBootState,
         rooted: Boolean,
-        propertyState: VerifiedBootState = VerifiedBootState.UNKNOWN
+        propertyState: VerifiedBootState = VerifiedBootState.UNKNOWN,
+        insecureBuild: Boolean = false
     ): Int {
         val attestationClient = Mockito.mock(HardwareAttestationClient::class.java)
         Mockito.`when`(attestationClient.readVerifiedBootState()).thenReturn(bootState)
@@ -199,9 +208,17 @@ class DeviceConfigurationTest {
         val verifiedBootStateProperty = Mockito.mock(VerifiedBootStateProperty::class.java)
         Mockito.`when`(verifiedBootStateProperty.read()).thenReturn(propertyState)
 
+        val insecureBuildDetector = Mockito.mock(InsecureBuildDetector::class.java)
+        Mockito.`when`(insecureBuildDetector.isInsecureBuild()).thenReturn(insecureBuild)
+
         return runBlocking {
-            DeviceConfiguration(mockedContext, attestationClient, rootDetector, verifiedBootStateProperty)
-                .isPermissive()
+            DeviceConfiguration(
+                mockedContext,
+                attestationClient = attestationClient,
+                rootDetector = rootDetector,
+                verifiedBootStateProperty = verifiedBootStateProperty,
+                insecureBuildDetector = insecureBuildDetector
+            ).isPermissive()
         }
     }
 }

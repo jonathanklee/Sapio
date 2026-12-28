@@ -24,7 +24,7 @@ info:
     |-------|--------|
     | `rating` | `1` Perfect · `2` Partial · `3` Unusable |
     | `microg` | `1` microG installed · `2` bare AOSP |
-    | `rooted` | `3` standard · `4` permissive (unlocked bootloader or rooted) |
+    | `rooted` | `3` standard · `4` permissive (unlocked bootloader, rooted, or a debuggable or test-keys build) |
 
     `brokenFeatures` is only meaningful when `rating` is `2`, and holds any of
     `notifications`, `in_app_purchase`, `login`, `maps`, `location`,
@@ -206,7 +206,7 @@ components:
       description: |
         How locked down the evaluated device is.
           * `3` standard
-          * `4` permissive, unlocked bootloader or rooted
+          * `4` permissive, unlocked bootloader, rooted, or a debuggable or test-keys build
       enum: [3, 4]
       example: 3
 
