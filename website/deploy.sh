@@ -48,6 +48,10 @@ ssh "$PI" "mkdir -p $WEB_DIR/api-docs"
 scp -q "$WEBSITE_DIR"/api-docs/index.html "$WEBSITE_DIR"/api-docs/redoc.standalone.js \
     "$WEBSITE_DIR"/api-docs/logo-mini.svg "$PI:$WEB_DIR/api-docs/"
 
+# README badges for app developers.
+ssh "$PI" "mkdir -p $WEB_DIR/badge"
+scp -q "$WEBSITE_DIR"/badge/*.svg "$PI:$WEB_DIR/badge/"
+
 scp -q "$WEBSITE_DIR/tools/refresh.py" "$PI:~/Sapio/website/tools/refresh.py"
 scp -q "$WEBSITE_DIR/tools/i18n_extract.py" "$PI:~/Sapio/website/tools/i18n_extract.py"
 
