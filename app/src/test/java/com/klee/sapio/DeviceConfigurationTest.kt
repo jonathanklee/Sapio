@@ -161,7 +161,7 @@ class DeviceConfigurationTest {
 
     @Test
     fun test_isPermissive_withUnknownBootloaderStateAndNoRoot() {
-        Assert.assertEquals(UserType.STANDARD, userTypeFor(VerifiedBootState.UNKNOWN, rooted = false))
+        Assert.assertEquals(UserType.PERMISSIVE, userTypeFor(VerifiedBootState.UNKNOWN, rooted = false))
     }
 
     @Test

@@ -66,16 +66,16 @@ open class DeviceConfiguration @Inject constructor(
     private val cachedUserType: Int by lazy { computeUserType() }
 
     private fun computeUserType(): Int {
-        return if (isBootloaderUnlocked() || rootDetector.isRooted()) {
-            UserType.PERMISSIVE
-        } else {
+        return if (isBootloaderLocked() && !rootDetector.isRooted()) {
             UserType.STANDARD
+        } else {
+            UserType.PERMISSIVE
         }
     }
 
-    private fun isBootloaderUnlocked(): Boolean {
-        return cachedBootloaderState == VerifiedBootState.ORANGE ||
-            cachedBootloaderState == VerifiedBootState.RED
+    private fun isBootloaderLocked(): Boolean {
+        return cachedBootloaderState == VerifiedBootState.GREEN ||
+            cachedBootloaderState == VerifiedBootState.YELLOW
     }
 
     private fun readVerifiedBootState(): VerifiedBootState {
