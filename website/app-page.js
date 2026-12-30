@@ -8,11 +8,12 @@ import {
     localizedSummary,
     renderCardHeader,
     renderSection,
+    preloadImages,
     HISTORY_DISPLAY,
-} from './core.js?v=20261006';
-import { enableShareButton, renderShareButton } from './share.js?v=20261006';
-import { openHistoryPanel } from './history-panel.js?v=20261006';
-import { setupI18n, t } from './i18n.js?v=20261006';
+} from './core.js?v=20261230';
+import { enableShareButton, renderShareButton } from './share.js?v=20261230';
+import { openHistoryPanel } from './history-panel.js?v=20261230';
+import { setupI18n, t } from './i18n.js?v=20261230';
 
 const SITE_ORIGIN = 'https://checksap.io';
 const SITE_ICON = `${SITE_ORIGIN}/preview-icon.png`;
@@ -55,7 +56,7 @@ async function loadApp() {
         }
 
         currentApp = app;
-        renderApp();
+        await renderApp();
         enablePermissiveToggle();
         enableHistoryPanel();
         enableShareButton(shareBanner, () => currentApp);
@@ -201,16 +202,17 @@ function applyPermissiveClass() {
 
 // ─── Rendering ───────────────────────────────────────────────────────────────
 
-function renderApp() {
-    detail.removeAttribute('aria-busy');
+async function renderApp() {
     applyPermissiveClass();
 
     if (isPreRenderedCardCurrent()) {
+        detail.removeAttribute('aria-busy');
         syncRelativeDates();
         return;
     }
 
-    repaintApp();
+    await repaintApp();
+    detail.removeAttribute('aria-busy');
 }
 
 function isPreRenderedCardCurrent() {
@@ -229,15 +231,16 @@ function syncRelativeDates() {
     }
 }
 
-function repaintApp() {
-    detail.innerHTML = '';
-
+async function repaintApp() {
     const card = document.createElement('article');
     card.className = 'app-card app-detail-card';
     card.appendChild(renderCardHeader(currentApp));
     card.appendChild(renderSummaries(currentApp));
     card.appendChild(renderSections(currentApp));
 
+    await preloadImages([card]);
+
+    detail.innerHTML = '';
     detail.appendChild(renderLegend());
     detail.appendChild(card);
     detail.dataset.renderKey = renderKey(currentApp);

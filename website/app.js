@@ -7,9 +7,10 @@ import {
     loadHistories,
     renderCardHeader,
     renderSection,
+    preloadImages,
     HISTORY_DISPLAY,
-} from './core.js?v=20261006';
-import { setupI18n, t, format, localizedPath } from './i18n.js?v=20261006';
+} from './core.js?v=20261230';
+import { setupI18n, t, format, localizedPath } from './i18n.js?v=20261230';
 
 const DEBOUNCE_MS = 300;
 const INITIAL_LATEST_COUNT = 3;
@@ -91,8 +92,8 @@ function showSkeletons(count = INITIAL_LATEST_COUNT) {
     setShowMore(false);
 }
 
-// The grid is only cleared once the cards are built, so the skeletons stay up
-// while the histories are fetched instead of the results blinking out.
+// The grid is only cleared once the cards are built and their icons loaded, so
+// the skeletons stay up until nothing is left to pop in.
 async function renderResults(apps) {
     const token = ++renderToken;
     currentApps = apps;
@@ -102,6 +103,8 @@ async function renderResults(apps) {
     const cards = (await loadHistories(apps.filter(hasVisibleEvaluation)))
         .map(renderAppCard)
         .filter(card => card !== null);
+
+    await preloadImages(cards);
 
     if (token !== renderToken) {
         return;

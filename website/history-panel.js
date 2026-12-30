@@ -1,5 +1,5 @@
-import { SECTIONS, ENVS, RATING_CLASS, brokenFeatureKeys, entryFor } from './core.js?v=20261006';
-import { t } from './i18n.js?v=20261006';
+import { SECTIONS, ENVS, RATING_CLASS, brokenFeatureKeys, entryFor } from './core.js?v=20261230';
+import { t } from './i18n.js?v=20261230';
 
 // Mirrors OperatingSystemLabel in the Android app: both must name a system the same way.
 const OS_NAMES = {

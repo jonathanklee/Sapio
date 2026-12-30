@@ -1,8 +1,9 @@
-import { t, format, relativeDate } from './i18n.js?v=20261006';
+import { t, format, relativeDate } from './i18n.js?v=20261230';
 
 const API_BASE = 'https://server.checksap.io/api';
 const MEDIA_BASE = 'https://server.checksap.io';
 const MAX_PAGE_SIZE = '100';
+const IMAGE_PRELOAD_TIMEOUT_MS = 3000;
 const ICON_FIELD = { 'populate[icon][fields][0]': 'url' };
 
 const RATING_CLASS = { 1: 'good', 2: 'average', 3: 'bad' };
@@ -394,6 +395,33 @@ function renderAppIcon(app) {
     return img;
 }
 
+// A lazy icon would only start loading once its card is on screen, after the
+// skeleton is gone, so the icons are fetched up front and the swap waits for
+// them. Capped, so one slow icon host cannot keep the page shimmering.
+async function preloadImages(elements) {
+    const urls = elements
+        .flatMap(element => [...element.querySelectorAll('img')])
+        .map(img => img.src);
+
+    await Promise.race([
+        Promise.all(urls.map(preloadImage)),
+        delay(IMAGE_PRELOAD_TIMEOUT_MS),
+    ]);
+}
+
+function preloadImage(url) {
+    return new Promise(resolve => {
+        const image = new Image();
+        image.onload = resolve;
+        image.onerror = resolve;
+        image.src = url;
+    });
+}
+
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 function iconPlaceholder() {
     const placeholder = document.createElement('div');
     placeholder.className = 'app-icon app-icon-placeholder';
@@ -659,4 +687,5 @@ export {
     localizedSummary,
     renderCardHeader,
     renderSection,
+    preloadImages,
 };
