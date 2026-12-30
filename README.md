@@ -45,7 +45,7 @@ Your app works fully without Google Play Services? Show it in your README with t
 <a href="https://checksap.io/app/com.example.app"><picture><source media="(prefers-color-scheme: dark)" srcset="https://checksap.io/badge/works-without-google-dark.svg"><img src="https://checksap.io/badge/works-without-google-light.svg" alt="Works without Google, rated Perfect on Sapio" height="80"></picture></a>
 ```
 
-It follows the reader's light or dark theme. Next to store badges, use `works-without-google-dark.svg` alone so it matches them.
+It follows the reader's light or dark theme.
 
 # 🔒 No email, no account, no spam
 
