@@ -33,6 +33,20 @@ Evaluations in Sapio are given to the community by the community.
 
 **[Website](https://checksap.io)** to browse and search evaluations from your browser.
 
+# 🏷️ Badge
+
+| Light theme | Dark theme |
+|:-:|:-:|
+| <img src="https://checksap.io/badge/works-without-google-light.svg" alt="Works without Google, rated Perfect on Sapio" height="80"> | <img src="https://checksap.io/badge/works-without-google-dark.svg" alt="Works without Google, rated Perfect on Sapio" height="80"> |
+
+Your app works fully without Google Play Services? Show it in your README with the Sapio badge, linked to your app page on the website. Replace `com.example.app` with your package name:
+
+```html
+<a href="https://checksap.io/app/com.example.app"><picture><source media="(prefers-color-scheme: dark)" srcset="https://checksap.io/badge/works-without-google-dark.svg"><img src="https://checksap.io/badge/works-without-google-light.svg" alt="Works without Google, rated Perfect on Sapio" height="80"></picture></a>
+```
+
+It follows the reader's light or dark theme. Next to store badges, use `works-without-google-dark.svg` alone so it matches them.
+
 # 🔒 No email, no account, no spam
 
 Contributing takes no email, no account and no sign-up. Sapio has no way to ever contact or spam you, there's no user database to breach, and the server does not log requests — your IP never touches a log file.
